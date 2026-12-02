@@ -27,3 +27,6 @@ pnpm-debug.log*
 
 # pnpm 的本地状态目录
 .pnpm-store/
+
+# Vercel CLI 的项目关联信息（vercel link 生成，含 projectId / orgId）
+.vercel/

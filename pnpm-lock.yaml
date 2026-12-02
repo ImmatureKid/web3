@@ -211,6 +211,9 @@ importers:
       typescript:
         specifier: ~5.7.3
         version: 5.7.3
+      vite:
+        specifier: ^6.1.0
+        version: 6.4.6(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)
       vitest:
         specifier: ^3.2.7
         version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.7)(jiti@2.7.0)(jsdom@25.0.1(bufferutil@4.2.0)(utf-8-validate@5.0.10))(lightningcss@1.33.0)

@@ -4,5 +4,8 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm turbo run build --filter=@web3/dapp",
   "outputDirectory": "apps/web3-dapp/dist",
-  "devCommand": "pnpm dev --filter=@web3/dapp"
+  "devCommand": "pnpm dev --filter=@web3/dapp",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

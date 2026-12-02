@@ -23,16 +23,16 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # pnpm/action-setup 会自动读取根 package.json 里的 packageManager 字段，
       # 装上对应版本的 pnpm（这里 lockfile 是 pnpm 10 生成的，不能用 pnpm 9 装）
       - name: 安装 pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v5
 
       # node-version-file 读 .nvmrc；这里直接写死 20（Tailwind 4 / Vite 6 都要求 >= 20.19）
       - name: 安装 Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: pnpm
@@ -59,7 +59,7 @@ jobs:
 
       # 把构建产物传下去，部署 job 可以直接用，不用重新构建
       - name: 上传构建产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web3-dist
           path: apps/web3-dapp/dist
