@@ -337,8 +337,43 @@ Server: Vercel
 | 换成任意子路由（`/wallet`、`/tools`）也是同样的 302 | 说明是**全站拦截**，与 SPA 回退无关 |
 | 登录 Vercel 后在浏览器里能正常打开 | 进一步坐实是保护而非故障 |
 
-**解法**：Vercel 项目 → **Settings → Deployment Protection** → 选 **Disabled**（或只对特定账号开放）。
-Hobby 免费版也能改；改完立刻生效，不用重新部署。
+**解法**（三步，官方文档 <https://vercel.com/docs/deployment-protection>）：
+
+```
+Vercel Dashboard → 选项目 qwer → 侧栏 Settings → Deployment Protection
+→ 找到 "Vercel Authentication" 区块 → 把 toggle 关掉 → Save
+```
+
+直达链接（省掉找菜单的时间）：
+
+```
+https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fdeployment-protection
+```
+
+> 官方原文：*"Disabling — All existing deployments become unprotected when Vercel Authentication is disabled"*。
+> **关闭立即生效，不用重新部署**，已有的预览地址也会立刻变成公开可访问。
+
+**如果界面上找不到那个 toggle**，说明保护是开在**团队默认**里，或者用别的保护方法：
+
+- 项目页 Deployment Protection 里还有一列「保护范围」：`All Deployments` / `Standard Protection` / **`None`** —— 选 `None`；
+- 团队级默认：右上角头像 → **Settings → Deployment Protection** → 把默认值改成 `None`
+  （否则以后新建的项目会自动继承保护，又会 302）；
+
+**API 对照**（`deploymentType` 取值，改哪个一目了然）：
+
+| `deploymentType` | 含义 |
+| --- | --- |
+| `none` | 不保护 |
+| `all_except_custom_domains` | Standard Protection（保护除生产域名外的所有） |
+| `all` | All Deployments（连生产域名也保护） |
+| `preview` | (Legacy) 只保护预览部署 |
+
+**另一个选项：保留保护 + 放行自动化**
+如果不想彻底公开（防扫描），但希望 CI 能访问：
+**Settings → Deployment Protection → Protection Bypass for Automation → Create**，
+把 secret 存成 GitHub Secret `VERCEL_AUTOMATION_BYPASS_SECRET`，
+请求时带上头 `x-vercel-protection-bypass: <secret>` 即可穿过保护。
+注意：**这只对自动化请求生效，浏览器里看站点照样要登录**。
 
 > 排查顺序记住这条：**先看响应码和 `Location` 头，再谈应用逻辑**。
 > 302/404 都可能是「平台层面的拦截」，与应用代码无关。
