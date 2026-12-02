@@ -48,6 +48,7 @@
 | 022 | [单体项目要不要拆 monorepo？——组件库 + CI-CD 的完整改造](./022-monorepo-ci-cd-component-library.md) | `packages/ui`、`packages/web3-core`、`.github/workflows/` | 较难 |
 | 023 | [CI 挂了但本地是绿的——「未声明依赖」怎么查、怎么根治](./023-ci-undeclared-dependency-troubleshooting.md) | `packages/web3-core/tsconfig.json`、`apps/web3-dapp/package.json`、`scripts/check-deps.mjs` | 较难 |
 | 024 | [怎么测试部署一个——预览环境（Vercel + GitHub Actions）完整走通](./024-preview-deploy-vercel-github-actions.md) | `vercel.json`、`.github/workflows/preview-deploy.yml` | 中等 |
+| 025 | [登录报错 `WagmiProviderNotFoundError`——monorepo 双实例让 React Context 分裂了](./025-pnpm-dual-instance-react-context-split.md) | `packages/web3-core/package.json`、`vite.config.ts`、`scripts/check-deps.mjs` | 较难 |
 
 ---
 
@@ -84,6 +85,8 @@
 
 - `useEffect` 的依赖数组与执行时机（清理函数、闭包陷阱）
 - React Context 与 Provider 嵌套顺序（为什么 RainbowKitProvider 必须在 WagmiProvider 内）
+- **pnpm 严格隔离导致的包多实例问题（025 已详细展开）**
+- **React Context 为何会因模块多份而分裂（025 已详细展开）**
 - wagmi hooks 的内部实现（`useSyncExternalStore` 订阅钱包状态）
 - React Query 的 `placeholderData` 与 `staleTime` 区别
 - WebSocket 连接的建立、重连与降级策略
