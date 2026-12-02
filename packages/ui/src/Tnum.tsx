@@ -3,7 +3,7 @@ import { cx } from './utils'
 
 export type TnumProps = React.HTMLAttributes<HTMLElement> & {
   /** 渲染成什么标签（默认 span） */
-  as?: 'span' | 'div' | 'dd' | 'dt' | 'code' | 'p'
+  as?: 'span' | 'div' | 'dd' | 'dt' | 'code' | 'p' | 'pre'
 }
 
 /**

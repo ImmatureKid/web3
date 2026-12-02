@@ -13,6 +13,7 @@ import {
 } from 'viem'
 import { AbiCoder, Interface, id as ethersId } from 'ethers'
 import { formatPrice } from '@web3/core/lib/format'
+import { Field, Label, Panel, Tnum } from '@web3/ui'
 
 /** 工具箱：演示 viem / ethers 的常用能力 */
 export default function ToolsPage() {
@@ -95,15 +96,12 @@ export default function ToolsPage() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Section title="单位换算 · viem" desc="parseEther / formatEther / formatUnits">
-        <label className="label" htmlFor="eth-amount">
+        <Label htmlFor="eth-amount">
           数量（ETH）
-        </label>
-        <input
-          id="eth-amount"
-          className="field tnum"
+        </Label>
+        <Field numeric id="eth-amount"
           value={ethAmount}
-          onChange={(e) => setEthAmount(e.target.value)}
-        />
+          onChange={(e) => setEthAmount(e.target.value)} />
         <div className="mt-3 space-y-1 text-xs">
           <Row label="wei" value={unitInfo.wei} />
           <Row label="gwei" value={unitInfo.gwei} />
@@ -114,15 +112,15 @@ export default function ToolsPage() {
       <Section title="ABI 编码 · viem vs ethers" desc="同一份 ABI 在两个库中的编码结果对比">
         <div className="space-y-3">
           <div>
-            <div className="label">viem · encodeAbiParameters</div>
+            <Label as="div">viem · encodeAbiParameters</Label>
             <CodeBlock>{viemEncoded}</CodeBlock>
           </div>
           <div>
-            <div className="label">ethers · Interface.encodeFunctionData</div>
+            <Label as="div">ethers · Interface.encodeFunctionData</Label>
             <CodeBlock>{ethersEncoded}</CodeBlock>
           </div>
           <div>
-            <div className="label">ethers · AbiCoder.decode</div>
+            <Label as="div">ethers · AbiCoder.decode</Label>
             <CodeBlock>{ethersDecoded}</CodeBlock>
           </div>
           <div className="text-[11px] text-app-muted">
@@ -132,15 +130,12 @@ export default function ToolsPage() {
       </Section>
 
       <Section title="哈希 · keccak256" desc="viem.keccak256 与 ethers.id 结果应完全一致">
-        <label className="label" htmlFor="hash-msg">
+        <Label htmlFor="hash-msg">
           待哈希字符串
-        </label>
-        <input
-          id="hash-msg"
-          className="field"
+        </Label>
+        <Field id="hash-msg"
           value={signMessage}
-          onChange={(e) => setSignMessage(e.target.value)}
-        />
+          onChange={(e) => setSignMessage(e.target.value)} />
         <div className="mt-3 space-y-1 text-xs">
           <Row label="viem" value={hashInfo.viemHash} />
           <Row label="ethers" value={hashInfo.ethersHash} />
@@ -165,7 +160,7 @@ export default function ToolsPage() {
           ].map((item) => (
             <div key={item.label} className="rounded border border-app-border bg-app-panel-2 p-3">
               <div className="text-[11px] text-app-muted">{item.label}</div>
-              <div className="tnum mt-1 text-sm">{formatPrice(item.v)}</div>
+              <Tnum as="div" className="mt-1 text-sm">{formatPrice(item.v)}</Tnum>
             </div>
           ))}
         </div>
@@ -186,13 +181,13 @@ function Section({
   className?: string
 }) {
   return (
-    <section className={`panel p-4 ${className}`}>
+    <Panel as="section" className={`p-4 ${className ?? ''}`}>
       <header className="mb-3">
         <h3 className="text-sm font-semibold">{title}</h3>
         {desc && <p className="mt-0.5 text-[11px] text-app-muted">{desc}</p>}
       </header>
       {children}
-    </section>
+    </Panel>
   )
 }
 
@@ -200,15 +195,15 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start gap-3">
       <span className="w-20 shrink-0 text-app-muted">{label}</span>
-      <span className="tnum min-w-0 flex-1 break-all text-app-text">{value}</span>
+      <Tnum className="min-w-0 flex-1 break-all text-app-text">{value}</Tnum>
     </div>
   )
 }
 
 function CodeBlock({ children }: { children: React.ReactNode }) {
   return (
-    <pre className="tnum max-h-24 overflow-auto rounded bg-app-panel-2 p-2 text-[11px] leading-relaxed text-app-text">
+    <Tnum as="pre" className="max-h-24 overflow-auto rounded bg-app-panel-2 p-2 text-[11px] leading-relaxed text-app-text">
       {children}
-    </pre>
+    </Tnum>
   )
 }

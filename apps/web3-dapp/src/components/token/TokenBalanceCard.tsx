@@ -3,6 +3,7 @@ import type { Address } from 'viem'
 import { useTokenBalance, useTokenMetadata } from '@web3/core/hooks/useToken'
 import { formatTokenAmount } from '@web3/core/lib/format'
 import type { TokenConfig } from '@web3/core/types/token'
+import { Button, Panel, Tnum } from '@web3/ui'
 
 /**
  * 代币概览卡片：合约信息 + 链上元数据 + 我的余额。
@@ -25,17 +26,17 @@ export default function TokenBalanceCard({
   const balance = useTokenBalance(token, chainId, account)
 
   return (
-    <section className="panel p-4">
-      <header className="panel-header -mx-4 -mt-4 mb-4 px-4">
+    <Panel as="section" className="p-4">
+      <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
         <span>代币概览</span>
         <span className="text-[11px] font-normal text-app-muted">读合约 · eth_call</span>
-      </header>
+      </Panel.Header>
 
       <dl className="space-y-3">
         <div>
           <dt className="text-xs text-app-muted">合约地址</dt>
           <dd className="mt-1 flex items-center gap-2">
-            <code className="tnum break-all text-xs text-app-text">{token.address}</code>
+            <Tnum as="code" className="break-all text-xs text-app-text">{token.address}</Tnum>
             {explorer && (
               <a
                 className="shrink-0 text-[11px] text-app-accent underline-offset-2 hover:underline"
@@ -61,22 +62,22 @@ export default function TokenBalanceCard({
           </div>
           <div>
             <dt className="text-xs text-app-muted">精度（decimals）</dt>
-            <dd className="tnum mt-1 text-sm">
+            <Tnum as="dd" className="mt-1 text-sm">
               {meta.isLoading ? '...' : meta.decimals}
-            </dd>
+            </Tnum>
           </div>
         </div>
 
         <div className="rounded-lg border border-app-border bg-app-panel-2 p-3">
           <dt className="text-xs text-app-muted">我的余额</dt>
-          <dd className="tnum mt-1 text-lg">
+          <Tnum as="dd" className="mt-1 text-lg">
             {balance.isLoading ? '加载中...' : formatTokenAmount(balance.balance, meta.decimals)}
             <span className="ml-1 text-xs text-app-muted">{meta.symbol}</span>
-          </dd>
+          </Tnum>
           {balance.balance !== undefined && (
-            <dd className="tnum mt-0.5 text-[11px] text-app-muted">
+            <Tnum as="dd" className="mt-0.5 text-[11px] text-app-muted">
               原始值：{balance.balance.toString()}
-            </dd>
+            </Tnum>
           )}
           {balance.error && (
             <dd className="mt-1 text-[11px] text-app-down">{balance.error.message}</dd>
@@ -88,15 +89,12 @@ export default function TokenBalanceCard({
         <span className="text-[11px] text-app-muted">
           配置来源：{token.source === 'env' ? '环境变量 VITE_TOKEN_ADDRESS' : '项目内置代币表'}
         </span>
-        <button
-          type="button"
-          className="btn !py-1 !text-xs"
+        <Button className="!py-1 !text-xs" type="button"
           disabled={balance.isLoading}
-          onClick={() => balance.refetch()}
-        >
+          onClick={() => balance.refetch()}>
           刷新
-        </button>
+        </Button>
       </div>
-    </section>
+    </Panel>
   )
 }

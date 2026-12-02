@@ -21,3 +21,9 @@ pnpm-debug.log*
 
 # 临时验证脚本 / 截图目录
 .tmp/
+
+# turbo 任务缓存与日志（每个包目录下都会生成）
+.turbo/
+
+# pnpm 的本地状态目录
+.pnpm-store/

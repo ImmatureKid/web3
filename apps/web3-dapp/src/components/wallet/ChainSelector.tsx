@@ -1,6 +1,7 @@
 import { useSwitchChain } from 'wagmi'
 import { chainMeta, supportedChains } from '@web3/core/config/wagmi'
 import { useAccount } from 'wagmi'
+import { Select } from '@web3/ui'
 
 /** 链切换下拉框 */
 export default function ChainSelector() {
@@ -8,22 +9,19 @@ export default function ChainSelector() {
   const { switchChain, isPending } = useSwitchChain()
 
   return (
-    <select
-      className="field !w-auto !py-1.5"
-      value={chain?.id ?? ''}
+    <Select className="!w-auto !py-1.5" value={chain?.id ?? ''}
       disabled={!isConnected || isPending}
       onChange={(e) => {
         const id = Number(e.target.value)
         if (id) switchChain({ chainId: id })
       }}
-      aria-label="切换网络"
-    >
+      aria-label="切换网络">
       {!isConnected && <option value="">未连接</option>}
       {supportedChains.map((c) => (
         <option key={c.id} value={c.id}>
           {chainMeta[c.id]?.label ?? c.name}
         </option>
       ))}
-    </select>
+    </Select>
   )
 }

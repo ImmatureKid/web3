@@ -1,5 +1,6 @@
 import type { AaFault, AaStage, AaStepLog } from '@web3/core/types/aa'
 import type { AaSignerMode } from '@web3/core/hooks/useAaFlow'
+import { Button, Chip, Field, Label, Panel, Select, Tnum } from '@web3/ui'
 
 const STAGE_TEXT: Record<AaStage, string> = {
   idle: '待运行',
@@ -82,34 +83,34 @@ export default function AaFlowCard(props: AaFlowCardProps) {
   const currentFault = FAULTS.find((item) => item.value === fault)
 
   return (
-    <div className="panel">
-      <div className="panel-header">
+    <Panel>
+      <Panel.Header as="div">
         <span>UserOperation 流程控制台</span>
-        <span className={`chip ${stage === 'confirmed' ? 'chip-live' : 'chip-mock'}`}>
+        <Chip tone={stage === 'confirmed' ? 'live' : 'mock'}>
           {STAGE_TEXT[stage]}
-        </span>
-      </div>
+        </Chip>
+      </Panel.Header>
 
       <div className="space-y-3 p-4">
         <div>
-          <span className="label">签名方式</span>
+          <Label as="span">签名方式</Label>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
-              className={`btn ${signerMode === 'demo' ? 'btn-primary' : ''}`}
+              variant={signerMode === 'demo' ? 'primary' : 'default'}
               onClick={() => onSignerModeChange('demo')}
             >
               本地演示账户
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={`btn ${signerMode === 'wallet' ? 'btn-primary' : ''}`}
+              variant={signerMode === 'wallet' ? 'primary' : 'default'}
               onClick={() => onSignerModeChange('wallet')}
               disabled={!walletConnected}
               title={walletConnected ? '用当前钱包签名 userOpHash' : '请先连接钱包'}
             >
               当前钱包签名
-            </button>
+            </Button>
           </div>
           <p className="mt-1 text-[11px] text-app-muted">
             {signerMode === 'demo'
@@ -128,49 +129,40 @@ export default function AaFlowCard(props: AaFlowCardProps) {
         </label>
 
         <div>
-          <label className="label" htmlFor="aa-target">
+          <Label htmlFor="aa-target">
             演示调用的目标地址（智能账户 execute 的收款方）
-          </label>
-          <input
-            id="aa-target"
-            className="field font-mono text-xs"
+          </Label>
+          <Field className="font-mono text-xs" id="aa-target"
             value={target}
-            onChange={(event) => onTargetChange(event.target.value)}
-          />
+            onChange={(event) => onTargetChange(event.target.value)} />
         </div>
 
         <div>
-          <label className="label" htmlFor="aa-fault">
+          <Label htmlFor="aa-fault">
             故障注入（演示 EntryPoint / Bundler 的校验分支）
-          </label>
-          <select
-            id="aa-fault"
-            className="field"
+          </Label>
+          <Select id="aa-fault"
             value={fault}
-            onChange={(event) => onFaultChange(event.target.value as AaFault)}
-          >
+            onChange={(event) => onFaultChange(event.target.value as AaFault)}>
             {FAULTS.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
               </option>
             ))}
-          </select>
+          </Select>
           <p className="mt-1 text-[11px] text-app-muted">{currentFault?.hint}</p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button type="button" className="btn btn-primary" onClick={onRun} disabled={running}>
+          <Button variant="primary" type="button" onClick={onRun} disabled={running}>
             {running ? '执行中…' : '运行完整流程'}
-          </button>
-          <button
-            type="button"
-            className="btn"
+          </Button>
+          <Button type="button"
             onClick={onReset}
             disabled={running}
-            title="清空本页展示，并复位本地模拟 Bundler 的状态（账户 nonce、已提交操作、Paymaster 额度）。接真实 Bundler 时不会复位链上状态。"
-          >
+            title="清空本页展示，并复位本地模拟 Bundler 的状态（账户 nonce、已提交操作、Paymaster 额度）。接真实 Bundler 时不会复位链上状态。">
             重置
-          </button>
+          </Button>
         </div>
         <p className="-mt-2 text-[11px] text-app-muted">
           「重置」会同时复位本地模拟 Bundler 的 nonce 与 Paymaster 额度，可以反复从 nonce=0 开始演示；
@@ -186,7 +178,7 @@ export default function AaFlowCard(props: AaFlowCardProps) {
 
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <span className="label mb-0">执行日志</span>
+            <Label as="span" className="mb-0">执行日志</Label>
             <span className="text-[11px] text-app-muted">{steps.length} 步</span>
           </div>
           {steps.length === 0 ? (
@@ -199,23 +191,23 @@ export default function AaFlowCard(props: AaFlowCardProps) {
                   className="rounded border border-app-border bg-app-panel-2 p-2 text-[11px]"
                 >
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`chip ${
+                    <Chip
+                      tone={
                         step.status === 'ok'
-                          ? 'chip-live'
+                          ? 'live'
                           : step.status === 'failed'
-                            ? 'chip-mock'
-                            : 'chip'
-                      }`}
+                            ? 'mock'
+                            : 'default'
+                      }
                     >
                       {step.status === 'ok' ? '成功' : step.status === 'failed' ? '失败' : '进行中'}
-                    </span>
+                    </Chip>
                     <span className="font-semibold">{step.title}</span>
                     {step.rpc && (
                       <span className="font-mono text-[10px] text-app-muted">{step.rpc}</span>
                     )}
                     {step.elapsedMs !== undefined && (
-                      <span className="tnum ml-auto text-app-muted">{step.elapsedMs}ms</span>
+                      <Tnum className="ml-auto text-app-muted">{step.elapsedMs}ms</Tnum>
                     )}
                   </div>
                   {step.detail && (
@@ -229,6 +221,6 @@ export default function AaFlowCard(props: AaFlowCardProps) {
           )}
         </div>
       </div>
-    </div>
+    </Panel>
   )
 }

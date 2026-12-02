@@ -2,6 +2,7 @@ import { useAccount } from 'wagmi'
 import { useSiweAuth } from '@web3/core/hooks/useSiweAuth'
 import { formatDateTime, shortAddress } from '@web3/core/lib/format'
 import type { AuthStage } from '@web3/core/types/siwe'
+import { Button, Chip, Panel } from '@web3/ui'
 
 /** 各阶段对应的展示文案 */
 const STAGE_TEXT: Record<AuthStage, string> = {
@@ -30,22 +31,22 @@ export default function SiweLoginCard() {
 
   if (!isConnected) {
     return (
-      <div className="panel p-6 text-center">
+      <Panel className="p-6 text-center">
         <div className="text-3xl">🔑</div>
         <h3 className="mt-3 text-sm font-semibold">尚未连接钱包</h3>
         <p className="mt-2 text-xs text-app-muted">
           签名登录需要用钱包私钥对一条消息签名，请先点击右上角「连接钱包」。
         </p>
-      </div>
+      </Panel>
     )
   }
 
   return (
-    <div className="panel">
-      <div className="panel-header">
+    <Panel>
+      <Panel.Header as="div">
         <span>SIWE 签名登录</span>
-        <span className={`chip ${session ? 'chip-live' : 'chip-mock'}`}>{STAGE_TEXT[stage]}</span>
-      </div>
+        <Chip tone={session ? 'live' : 'mock'}>{STAGE_TEXT[stage]}</Chip>
+      </Panel.Header>
 
       <div className="space-y-4 p-4">
         {/* 已登录：会话详情 */}
@@ -70,9 +71,9 @@ export default function SiweLoginCard() {
             )}
 
             <div className="flex items-center gap-2">
-              <button type="button" className="btn" onClick={signOut}>
+              <Button type="button" onClick={signOut}>
                 登出并销毁会话
-              </button>
+              </Button>
               <span className="text-[11px] text-app-muted">登出会同时让服务端作废该 token</span>
             </div>
           </div>
@@ -86,18 +87,15 @@ export default function SiweLoginCard() {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button variant="primary" type="button"
                 onClick={signIn}
-                disabled={isPending}
-              >
+                disabled={isPending}>
                 {isPending ? STAGE_TEXT[stage] : '签名登录'}
-              </button>
+              </Button>
               {error && (
-                <button type="button" className="btn" onClick={reset}>
+                <Button type="button" onClick={reset}>
                   重置
-                </button>
+                </Button>
               )}
             </div>
           </>
@@ -124,7 +122,7 @@ export default function SiweLoginCard() {
           </details>
         )}
       </div>
-    </div>
+    </Panel>
   )
 }
 

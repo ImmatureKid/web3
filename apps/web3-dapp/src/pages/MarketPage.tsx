@@ -10,6 +10,7 @@ import { useLiveKline } from '@web3/core/hooks/useLiveKline'
 import { useMarketStore } from '@web3/core/store/marketStore'
 import { formatPrice } from '@web3/core/lib/format'
 import { baseAsset, quoteAsset, CHART_HEIGHT } from '@web3/core/config/constants'
+import { Chip, Panel, Skeleton, Tnum } from '@web3/ui'
 
 /** 行情页：K 线主图 + 盘口 + 成交明细 */
 export default function MarketPage() {
@@ -30,16 +31,16 @@ export default function MarketPage() {
   const statusChip = useMemo(() => {
     if (status === 'live') {
       return (
-        <span className="chip chip-live">
+        <Chip tone="live">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-app-up" />
           实时推送
-        </span>
+        </Chip>
       )
     }
     if (status === 'mock') {
-      return <span className="chip chip-mock">模拟数据</span>
+      return <Chip tone="mock">模拟数据</Chip>
     }
-    return <span className="chip chip-mock">连接中...</span>
+    return <Chip tone="mock">连接中...</Chip>
   }, [status])
 
   return (
@@ -50,18 +51,18 @@ export default function MarketPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* 左侧：K 线 */}
         <div className="flex flex-col gap-4">
-          <section className="panel overflow-hidden">
+          <Panel as="section" className="overflow-hidden">
             <header className="flex flex-wrap items-center gap-3 border-b border-app-border px-4 py-3">
               <SymbolPicker />
               <div className="flex items-baseline gap-3">
                 <span className="text-xl font-semibold">
                   {last ? formatPrice(last.close) : '--'}
                 </span>
-                <span className={`tnum text-sm ${isUp ? 'text-app-up' : 'text-app-down'}`}>
+                <Tnum className={`text-sm ${isUp ? 'text-app-up' : 'text-app-down'}`}>
                   {isUp ? '+' : ''}
                   {change.toFixed(2)} ({isUp ? '+' : ''}
                   {changePercent.toFixed(2)}%)
-                </span>
+                </Tnum>
               </div>
 
               <div className="ml-auto flex items-center gap-3">
@@ -74,7 +75,7 @@ export default function MarketPage() {
             </header>
 
             {candles.length === 0 ? (
-              <div className="skeleton w-full" style={{ height: CHART_HEIGHT }} />
+              <Skeleton className="w-full" style={{ height: CHART_HEIGHT }} />
             ) : (
               <KlineChart candles={candles} liveCandle={liveCandle} height={CHART_HEIGHT} />
             )}
@@ -91,7 +92,7 @@ export default function MarketPage() {
               <span>周期：{timeframe}</span>
               <span>已加载 {candles.length} 根</span>
             </footer>
-          </section>
+          </Panel>
 
           {/* 成交明细（宽屏下移到图表下方） */}
           <div className="xl:hidden">

@@ -4,6 +4,8 @@
 
 技术栈：React 19 + TypeScript + Vite 6 + Tailwind CSS 4 + wagmi 2 + viem + RainbowKit 2 + lightweight-charts 5 + TanStack Query 5 + zustand + ethers 6 + @account-abstraction/contracts 0.6
 
+工程形态：**pnpm workspace + Turborepo monorepo**（应用包 + 组件库 + 逻辑层 + 共享 tsconfig），配 **ESLint 9**、**Vitest**、**GitHub Actions CI** 与 **Vercel 预览部署**。
+
 > 📘 **需求文档**：项目的完整需求说明书（含「需求 → 代码」对照表），见 [`docs/需求文档.md`](./docs/需求文档.md)。建议先读它建立整体认知，再逐个功能对照代码看。
 >
 > 📖 **学习笔记**：本项目遇到的问题与解答都记录在 [`docs/course/`](./docs/course/)，从 [目录索引](./docs/course/README.md) 开始。
@@ -13,97 +15,155 @@
 ## 快速开始
 
 ```bash
-npm install
+# 需要 pnpm 10（根 package.json 的 packageManager 字段已锁定版本）
+pnpm install
 
 # 可选：复制环境变量模板并填写
-cp .env.example .env
+cp apps/web3-dapp/.env.example apps/web3-dapp/.env
 
-npm run dev      # 开发服务器 http://localhost:5173
-npm run build    # 生产构建（tsc 类型检查 + vite build）
-npm run preview  # 预览生产产物
-npm run typecheck
+pnpm dev          # 开发服务器 http://localhost:5173（turbo 会启动所有包）
+pnpm build        # 生产构建（turbo 编排：先构建 ui，再构建 app）
+pnpm preview      # 预览生产产物
+pnpm typecheck    # 全仓类型检查
+pnpm lint         # ESLint 9
+pnpm test         # Vitest 单元测试
+pnpm verify       # typecheck + lint + test + build 四道闸门
 ```
 
-> Node.js 要求 >= 20.19（Vite 6 依赖）。
+> Node.js 要求 >= 20.19（Vite 6 依赖），见 `.nvmrc`。
+>
+> 环境变量现在放在 **`apps/web3-dapp/.env`**（monorepo 下应用包有自己的工作目录）。
 
 ---
 
 ## 目录结构
 
 ```
-src/
-├── api/                    # 数据访问层（与 UI 解耦）
-│   ├── http.ts             # 带超时/错误处理的 fetch 封装
-│   ├── market.ts           # Binance REST 行情接口 + mock 兜底
-│   ├── stream.ts           # Binance K 线 WebSocket 订阅
-│   ├── aaAccount.ts        # ERC-4337 合约编码层（官方 ABI / initCode / CREATE2 推导）
-│   └── aaBundler.ts        # 本地模拟 Bundler + Paymaster（ERC-4337 JSON-RPC）
-├── components/
-│   ├── chart/KlineChart.tsx    # lightweight-charts 蜡烛图 + 成交量副图
-│   ├── market/                   # 交易对选择、周期切换、概览、盘口、成交明细
-│   ├── token/                    # ERC-20 合约交互（概览 / 授权 / 转账 / 事件流）
-│   ├── auth/SiweLoginCard.tsx    # SIWE 签名登录卡片 + 会话状态
-│   ├── aa/                       # 账户抽象（流程控制台 / UserOperation 明细）
-│   ├── wallet/                   # 钱包连接按钮、链切换
-│   └── layout/Header.tsx         # 顶部导航
-├── config/
-│   ├── constants.ts        # 交易对、周期、接口地址等常量
-│   ├── tokens.ts           # ERC-20 ABI + 各链代币地址表
-│   ├── siwe.ts             # SIWE 域名 / URI / 链白名单 / 有效期
-│   ├── aa.ts               # ERC-4337 EntryPoint / 工厂 / Paymaster / Gas / 额度
-│   └── wagmi.ts            # wagmi 多链配置（EVM 6 条链）
-├── hooks/
-│   ├── useKlines.ts        # 历史 K 线（React Query）
-│   ├── useLiveKline.ts     # 实时 K 线推送（WS + 降级）
-│   ├── useMarketData.ts    # 概览 / 盘口 / 成交
-│   ├── useToken.ts         # 合约读 / 写 / 事件（balanceOf·approve·transfer·Transfer）
-│   ├── useSiweAuth.ts      # 签名登录状态机（challenge → 签名 → 验签 → 会话）
-│   └── useAaFlow.ts        # UserOperation 六步流程编排（构造 → 赞助 → 预估 → 签名 → 提交 → 回执）
-├── lib/
-│   ├── format.ts           # 价格 / 数量 / 时间格式化
-│   └── mock.ts             # 本地模拟行情生成器
-├── pages/
-│   ├── MarketPage.tsx      # 行情页（K 线 + 盘口 + 成交）
-│   ├── WalletPage.tsx      # 钱包页（多链余额 / 签名 / 切链）
-│   ├── TokenPage.tsx       # 代币页（ERC-20 读 / 写 / 事件）
-│   ├── LoginPage.tsx       # 登录页（SIWE 签名登录）
-│   ├── AaPage.tsx          # 账户抽象页（ERC-4337 UserOperation 全流程）
-│   └── ToolsPage.tsx       # 工具箱（viem 与 ethers 能力演示）
-├── store/
-│   ├── marketStore.ts    # zustand 全局状态（交易对 / 周期，持久化）
-│   └── authStore.ts      # zustand 全局状态（SIWE 会话，持久化）
-└── types/
-    ├── market.ts           # 行情类型定义
-    ├── token.ts            # 代币 / 事件 / 交易状态类型
-    ├── siwe.ts             # challenge / 会话 / 登录阶段类型
-    └── aa.ts               # UserOperation / 回执 / Paymaster / 故障注入类型
-
-docs/
-├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
-└── course/                 # 学习笔记（问题 → 解答 → 原理）
-    ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-    ├── 001-react-strict-mode.md
-    ├── 002-wagmi-provider.md
-    ├── 003-wagmi-config-file.md
-    ├── 004-get-default-config.md
-    ├── 005-wagmi-vs-rainbowkit.md
-    ├── 006-wagmi-rainbowkit-plain.md
-    ├── 007-wagmi-state-management-analogy.md
-    ├── 008-wagmi-config-items.md
-    ├── 009-chains-config-role.md
-    ├── 010-connect-wallet-attributes.md
-    ├── 011-with-rpc-and-rpc-urls.md
-    ├── 012-rpc-urls-vs-chain.md
-    ├── 013-rpc-urls-usage.md
-    ├── 014-connect-wallet-flow-and-multi-wallet.md
-    ├── 015-kline-timeframe-switch.md
-    ├── 016-ethers-vs-viem.md
-    ├── 017-add-okx-binance-wallets.md
-    ├── 018-walletconnect-projectid.md
-    ├── 019-erc20-contract-interaction.md
-    ├── 020-siwe-sign-in.md
-    └── 021-erc4337-account-abstraction.md
+web3/
+├── apps/
+│   └── web3-dapp/              ★ 应用包 @web3/dapp
+│       ├── src/
+│       │   ├── components/          # chart / market / token / auth / aa / wallet / layout
+│       │   ├── pages/               # MarketPage / WalletPage / TokenPage / LoginPage / AaPage / ToolsPage
+│       │   ├── test/setup.ts        # Vitest 全局初始化
+│       │   ├── __tests__/           # 跨包集成测试
+│       │   ├── App.tsx  main.tsx  index.css
+│       ├── package.json  tsconfig.json  vite.config.ts  vitest.config.ts
+│       └── index.html  .env.example
+│
+├── packages/
+│   ├── ui/                     ★ 组件库 @web3/ui（预构建，有 dist + d.ts）
+│   │   ├── src/
+│   │   │   ├── Panel.tsx  Button.tsx  Chip.tsx  Field.tsx  Label.tsx  Skeleton.tsx  Tnum.tsx
+│   │   │   ├── styles.css         # Tailwind v4 @theme 令牌 + @layer components 语义类
+│   │   │   ├── utils.ts           # cx() className 合并器
+│   │   │   ├── index.ts           # 统一出口
+│   │   │   └── __tests__/         # 组件契约测试
+│   │   ├── package.json  tsconfig.json  tsconfig.build.json
+│   │   └── vite.config.ts  vitest.config.ts
+│   │
+│   ├── web3-core/              ★ 逻辑层 @web3/core（源码直引，HMR 穿透）
+│   │   ├── src/
+│   │   │   ├── api/               # http / market / stream / siwe / aaAccount / aaBundler
+│   │   │   ├── config/            # constants / tokens / siwe / aa / wagmi
+│   │   │   ├── hooks/             # useKlines / useLiveKline / useMarketData / useToken / useSiweAuth / useAaFlow
+│   │   │   ├── lib/               # format / mock
+│   │   │   ├── store/             # marketStore / authStore
+│   │   │   ├── types/             # market / token / siwe / aa
+│   │   │   ├── index.ts           # 命名空间导出
+│   │   │   └── __tests__/         # 纯函数与 mock 一致性测试
+│   │   ├── package.json  tsconfig.json  vitest.config.ts
+│   │   └── vite-env.d.ts
+│   │
+│   └── tsconfig/               ★ 共享 tsconfig 配置 @web3/tsconfig
+│       ├── base.json              # 通用严格配置
+│       ├── react-library.json     # 继承 base + jsx: react-jsx
+│       └── package.json
+│
+├── .github/workflows/
+│   ├── ci.yml                    # typecheck + lint + test + build
+│   └── preview-deploy.yml        # Vercel 预览部署（PR / 非 main 分支）
+│
+├── docs/
+│   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
+│   └── course/                 # 学习笔记（问题 → 解答 → 原理）
+│       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
+│       └── 001-react-strict-mode.md … 022-monorepo-ci-cd-component-library.md
+│
+├── pnpm-workspace.yaml        # workspace 包声明 + onlyBuiltDependencies
+├── turbo.json                 # 任务图（build / typecheck / test / lint / dev）
+├── eslint.config.js           # ESLint 9 flat config
+├── vercel.json                # Vercel 构建配置（monorepo 下放根目录）
+└── package.json               # 根：private + packageManager + 统一脚本
 ```
+
+### Monorepo 分层规则
+
+```
+apps/web3-dapp  →  packages/ui      （渲染层：页面与组件）
+                →  packages/web3-core （逻辑层：api / hooks / store / config / types）
+```
+
+- `@web3/ui` 与 `@web3/core` **互不依赖**，避免循环引用
+- `@web3/core` **不引用 `@web3/ui`**（逻辑层不该知道样式）
+- 库内部一律用**相对路径**（TS 编译某文件用的是当前编译单元的 tsconfig，别名必然失效）
+- 两个包的形态不同：`@web3/core` **源码直引**（保住 `import.meta.env` 语义 + HMR 穿透），`@web3/ui` **预构建**（真实组件库形态）
+
+> 完整原理与踩坑见 [笔记 022](./docs/course/022-monorepo-ci-cd-component-library.md)。
+
+---
+
+## 组件库（@web3/ui）
+
+应用里不再写 `<div className="panel">`，而是用组件：
+
+| 组件 | 职责 | 关键 prop |
+| --- | --- | --- |
+| `Panel` | 带标题栏的容器 | `as`（div/section/header/article/aside）、`title`、`actions` |
+| `Button` | 按钮 | `variant`（default/primary）、`size`（sm/md） |
+| `Chip` | 状态徽标 | `tone`（default/live/mock） |
+| `Field` / `Textarea` / `Select` | 表单控件 | `numeric`（追加等宽数字） |
+| `Label` | 表单标签 | `as`（label/div/span） |
+| `Skeleton` | 骨架屏 | `height` |
+| `Tnum` | 等宽数字（行情逐位对齐） | `as`（span/div/dd/dt/code/p/pre） |
+
+```tsx
+import { Button, Chip, Panel, Tnum } from '@web3/ui'
+
+<Panel as="section" className="p-4">
+  <Panel.Header as="header">
+    <span>行情概览</span>
+    <Chip tone="live">实时推送</Chip>
+  </Panel.Header>
+  <Tnum className="text-app-up">+1,234.50</Tnum>
+</Panel>
+```
+
+样式不走组件内置，而是由宿主单独引入：
+
+```css
+/* apps/web3-dapp/src/index.css */
+@import '@web3/ui/styles.css';
+@source './';
+@source '../../../packages/ui/src';   /* Tailwind v4 跨包扫描必须显式登记 */
+```
+
+---
+
+## 工程化与 CI
+
+| 能力 | 实现 | 命令 |
+| --- | --- | --- |
+| 任务编排 + 缓存 | Turborepo 2.x（`tasks` + `dependsOn: ["^build"]`） | `pnpm build` |
+| 代码规范 | ESLint 9 flat config + typescript-eslint + react-hooks | `pnpm lint` |
+| 单元测试 | Vitest 3（core 用 node 环境，ui/app 用 jsdom） | `pnpm test` |
+| 类型检查 | 每个包独立 `tsc --noEmit`，turbo 编排 | `pnpm typecheck` |
+| 持续集成 | GitHub Actions（`ci.yml`） | push / PR 自动触发 |
+| 预览部署 | GitHub Actions + Vercel（`preview-deploy.yml`） | PR / 非 main 分支自动触发 |
+
+CI 流水线固定四道闸门：`typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。
+
+预览部署需要在仓库 Settings → Secrets 配三个变量：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`。
 
 ---
 
@@ -155,7 +215,7 @@ WebSocket 同理：连不上时切到本地模拟推送，界面上以「模拟�
 
 - **首屏不白屏**：React Query 的 `placeholderData` 先用 mock 数据渲染，真实数据到达后自动覆盖
 - **价格自洽**：同一 symbol 的 K 线、24h 概览、盘口、成交全部锚定到同一个 `anchorPrice(symbol)`，不会出现各面板价格对不上
-- **超时可控**：`REQUEST_TIMEOUT`（`src/api/market.ts`）默认 3.5s，避免受限网络下长时间等待
+- **超时可控**：`REQUEST_TIMEOUT`（`packages/web3-core/src/api/market.ts`）默认 3.5s，避免受限网络下长时间等待
 
 ### 4. ERC-20 合约交互（代币页）
 
@@ -228,7 +288,7 @@ await client.getUserOperationReceipt({ hash })
 import { getUserOperationHash } from 'viem/account-abstraction'
 ```
 
-> **本项目的边界**：项目零后端、无本地 EVM，所以 Bundler / Paymaster 跑在浏览器里（`src/api/aaBundler.ts`）——**协议语义是真的**（字段结构、userOpHash、验签、nonce、Gas 预估按协议实现，请求格式是真实 ERC-4337 JSON-RPC），**但不上链**。配置 `VITE_BUNDLER_URL` 后 transport 换成真实 HTTP，同样的代码即可对接 Pimlico / Alchemy。
+> **本项目的边界**：项目零后端、无本地 EVM，所以 Bundler / Paymaster 跑在浏览器里（`packages/web3-core/src/api/aaBundler.ts`）——**协议语义是真的**（字段结构、userOpHash、验签、nonce、Gas 预估按协议实现，请求格式是真实 ERC-4337 JSON-RPC），**但不上链**。配置 `VITE_BUNDLER_URL` 后 transport 换成真实 HTTP，同样的代码即可对接 Pimlico / Alchemy。
 
 > 完整原理与踩坑见 [笔记 021](./docs/course/021-erc4337-account-abstraction.md)。
 
@@ -236,7 +296,7 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 
 ## 常用 Web3 库用法速查
 
-项目已在 `src/pages/ToolsPage.tsx` 中做成可交互演示：
+项目已在 `apps/web3-dapp/src/pages/ToolsPage.tsx` 中做成可交互演示：
 
 | 能力 | viem | ethers |
 | --- | --- | --- |
@@ -253,7 +313,7 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 
 ## 环境变量
 
-参见 `.env.example`：
+参见 `apps/web3-dapp/.env.example`（monorepo 下应用包有自己的工作目录，`.env` 放在 `apps/web3-dapp/`）：
 
 | 变量 | 说明 | 默认值 |
 | --- | --- | --- |
@@ -273,6 +333,11 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 | `VITE_BUNDLER_URL` | ERC-4337 Bundler JSON-RPC 地址 | 空（用浏览器内的本地模拟 Bundler） |
 
 自建行情源时，把 `VITE_MARKET_REST_BASE` / `VITE_MARKET_WS_BASE` 指向自己的服务即可（需保持 Binance 的接口格式）。
+
+> **为何 `.env` 要放在 `apps/web3-dapp/`？**
+> Vite 只读取**工作目录**（即运行 vite 的那个包目录）下的 `.env`。
+> monorepo 里每个包是独立的工作目录，所以 app 的 `.env` 必须在 `apps/web3-dapp/`。
+> 同时 `packages/web3-core` 采用**源码直引**，`import.meta.env.VITE_*` 在打包 app 时才被替换，app 的 `.env` 能正确生效。
 
 ---
 
@@ -325,3 +390,7 @@ nonce 写死了或被重复使用。真实环境里 nonce 必须查链上 `Entry
 - 交易记录与 Gas 策略：`useEstimateGas` / `useGasPrice` / EIP-1559 费用选择
 - 接入真实后端（Binance API 需要 API Key，公开接口有频率限制）
 - 多语言（RainbowKit 已内置 60+ 语言包，可通过 `locale` 属性切换）
+- ~~组件库拆分（@web3/ui）+ 逻辑层抽包（@web3/core）+ monorepo 工程化~~ ✅ 已完成（见 [笔记 022](./docs/course/022-monorepo-ci-cd-component-library.md)）
+- 把 `@web3/ui` 发布到 npm 公共 registry（当前 `private: true`，仅内部 workspace 使用）
+- CI 增加覆盖率报告（`vitest --coverage` + Codecov）与分支保护规则（要求 CI 通过才能合入）
+- 给 `@web3/core` 补 hooks 层的测试（目前只覆盖了纯函数，需 mock React Query / wagmi）

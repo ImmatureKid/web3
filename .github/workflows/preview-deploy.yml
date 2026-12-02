@@ -1,0 +1,87 @@
+name: Preview Deploy
+
+# 预览部署：每个 PR / 每个非 main 分支的 push 都生成一个独立预览站。
+# 这样「改了行情页长什么样」可以直接点链接看，不用本地拉代码跑起来。
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: 部署到 Vercel 预览环境
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # 只有仓库主人能触发，避免 fork 的 PR 拿到部署权限
+    # （GitHub 默认不给 fork 的 PR 写 secrets，这里显式再挡一层）
+    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # Vercel CLI 自己会跑 `vercel build`，
+      # 这里的构建只是本地先验证一遍：构建不过就别浪费部署配额。
+      - name: 构建校验
+        run: pnpm build
+
+      # 关键点：
+      # - vercel pull  拉取项目配置（构建命令、输出目录、环境变量）
+      # - vercel build 使用该配置构建
+      # - vercel deploy --prebuilt 跳过 Vercel 自己的构建，直接用上面产物
+      #
+      # 仓库根目录的 vercel.json 已经声明了：
+      #   buildCommand    = pnpm turbo run build --filter=@web3/dapp
+      #   outputDirectory = apps/web3-dapp/dist
+      # 所以这里不用再传 VERCEL_PROJECT_ROOT / VERCEL_OUTPUT_DIR。
+      - name: 部署预览
+        id: deploy
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npx vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          npx vercel build --token="$VERCEL_TOKEN"
+          # --prebuilt：直接用上一步的产物，不再在 Vercel 侧重新构建
+          # 输出里的最后一行是预览地址，写进 step output 供下一步使用
+          npx vercel deploy --prebuilt --token="$VERCEL_TOKEN" --yes | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' deploy.log | tail -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # 把预览地址写回 PR，评审的人不用去 Actions 日志里翻
+      - name: 回写 PR 评论
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        with:
+          script: |
+            const url = process.env.PREVIEW_URL || '（部署日志中查看）'
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body: `### 🚀 预览环境已就绪\n\n[打开预览站](${url})\n\n提交：${context.sha.slice(0, 7)}`,
+            })

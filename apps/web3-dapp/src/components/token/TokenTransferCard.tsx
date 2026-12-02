@@ -6,6 +6,7 @@ import { useTokenBalance, useTokenMetadata, useTokenWrite } from '@web3/core/hoo
 import { formatTokenAmount, parseTokenAmount } from '@web3/core/lib/format'
 import type { TokenConfig } from '@web3/core/types/token'
 import TxStatus from './TxStatus'
+import { Button, Field, Label, Panel, Tnum } from '@web3/ui'
 
 /**
  * 转账卡片（ERC-20 `transfer`）。
@@ -85,36 +86,30 @@ export default function TokenTransferCard({
   }
 
   return (
-    <section className="panel p-4">
-      <header className="panel-header -mx-4 -mt-4 mb-4 px-4">
+    <Panel as="section" className="p-4">
+      <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
         <span>转账（transfer）</span>
         <span className="text-[11px] font-normal text-app-muted">写合约 · 需钱包签名</span>
-      </header>
+      </Panel.Header>
 
-      <label className="label" htmlFor="transfer-to">
+      <Label htmlFor="transfer-to">
         收款地址
-      </label>
-      <input
-        id="transfer-to"
-        className="field tnum"
+      </Label>
+      <Field numeric id="transfer-to"
         placeholder="0x...  收款方地址"
         value={toInput}
-        onChange={(e) => setToInput(e.target.value)}
-      />
+        onChange={(e) => setToInput(e.target.value)} />
       {toInput && !toValid && (
         <p className="mt-1 text-[11px] text-app-down">地址格式非法</p>
       )}
 
-      <label className="label mt-3" htmlFor="transfer-amount">
+      <Label className="mt-3" htmlFor="transfer-amount">
         转账数量（{meta.symbol}）
-      </label>
-      <input
-        id="transfer-amount"
-        className="field tnum"
+      </Label>
+      <Field numeric id="transfer-amount"
         placeholder="1"
         value={amountInput}
-        onChange={(e) => setAmountInput(e.target.value)}
-      />
+        onChange={(e) => setAmountInput(e.target.value)} />
       {amountInput && parsedAmount === undefined && (
         <p className="mt-1 text-[11px] text-app-down">
           数量非法或超出精度（该代币最多 {decimals} 位小数）
@@ -129,32 +124,29 @@ export default function TokenTransferCard({
       <div className="mt-3 rounded-lg border border-app-border bg-app-panel-2 p-3 text-xs">
         <div className="flex items-center justify-between">
           <span className="text-app-muted">可用余额</span>
-          <span className="tnum">
+          <Tnum>
             {balance.isLoading ? '加载中...' : formatTokenAmount(balance.balance, decimals)}
-          </span>
+          </Tnum>
         </div>
         <div className="mt-1.5 flex items-center justify-between">
           <span className="text-app-muted">预估 Gas</span>
-          <span className="tnum">
+          <Tnum>
             {gas.isPending ? '估算中...' : (gas.data?.toString() ?? '--')}
-          </span>
+          </Tnum>
         </div>
       </div>
 
-      <button
-        type="button"
-        className="btn btn-primary mt-3 w-full"
+      <Button variant="primary" className="mt-3 w-full" type="button"
         disabled={
           !amountValid || insufficient || write.stage === 'signing' || write.stage === 'pending'
         }
-        onClick={handleTransfer}
-      >
+        onClick={handleTransfer}>
         {write.stage === 'signing'
           ? '等待钱包确认...'
           : write.stage === 'pending'
             ? '等待上链确认...'
             : '发起转账'}
-      </button>
+      </Button>
 
       <TxStatus
         stage={write.stage}
@@ -163,6 +155,6 @@ export default function TokenTransferCard({
         gasUsed={write.receipt?.gasUsed}
         blockNumber={write.receipt?.blockNumber}
       />
-    </section>
+    </Panel>
   )
 }

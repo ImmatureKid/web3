@@ -1,5 +1,6 @@
 import { useAccount } from 'wagmi'
 import type { TxStage } from '@web3/core/types/token'
+import { Label, Tnum } from '@web3/ui'
 
 const STAGE_LABEL: Record<TxStage, string> = {
   idle: '未发起',
@@ -49,15 +50,15 @@ export default function TxStatus({
           <span className="text-[11px] text-app-muted">等待区块打包确认…</span>
         )}
         {stage === 'success' && gasUsed !== undefined && (
-          <span className="tnum text-[11px] text-app-muted">Gas: {gasUsed.toString()}</span>
+          <Tnum className="text-[11px] text-app-muted">Gas: {gasUsed.toString()}</Tnum>
         )}
       </div>
 
       {hash && (
         <div className="text-[11px] text-app-muted">
-          <div className="label !mb-1">交易哈希</div>
+          <Label as="div" className="!mb-1">交易哈希</Label>
           <div className="flex items-center gap-2">
-            <code className="tnum break-all text-app-text">{hash}</code>
+            <Tnum as="code" className="break-all text-app-text">{hash}</Tnum>
             {explorer && (
               <a
                 className="shrink-0 text-app-accent underline-offset-2 hover:underline"

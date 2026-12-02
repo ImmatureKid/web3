@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm turbo run build --filter=@web3/dapp",
+  "outputDirectory": "apps/web3-dapp/dist",
+  "devCommand": "pnpm dev --filter=@web3/dapp"
+}

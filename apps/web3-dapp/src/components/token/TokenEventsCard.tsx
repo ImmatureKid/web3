@@ -2,6 +2,7 @@ import { useAccount } from 'wagmi'
 import { useTokenEvents } from '@web3/core/hooks/useToken'
 import { formatDateTime, formatTokenAmount, shortAddress } from '@web3/core/lib/format'
 import type { TokenConfig } from '@web3/core/types/token'
+import { Button, Chip, Panel, Tnum } from '@web3/ui'
 
 /**
  * Transfer 事件流卡片。
@@ -24,27 +25,24 @@ export default function TokenEventsCard({
   )
 
   return (
-    <section className="panel p-4">
-      <header className="panel-header -mx-4 -mt-4 mb-4 px-4">
+    <Panel as="section" className="p-4">
+      <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
         <span>Transfer 事件流</span>
         <div className="flex items-center gap-2">
           {isLive ? (
-            <span className="chip chip-live">
+            <Chip tone="live">
               {isPush ? '链上推送订阅' : '链上轮询监听'}
-            </span>
+            </Chip>
           ) : (
-            <span className="chip chip-mock">监听未建立</span>
+            <Chip tone="mock">监听未建立</Chip>
           )}
-          <button
-            type="button"
-            className="btn !py-1 !text-xs"
+          <Button className="!py-1 !text-xs" type="button"
             disabled={isLoadingHistory}
-            onClick={() => loadHistory()}
-          >
+            onClick={() => loadHistory()}>
             {isLoadingHistory ? '拉取中...' : '拉取历史事件'}
-          </button>
+          </Button>
         </div>
-      </header>
+      </Panel.Header>
 
       {historyError && (
         <p className="mb-2 rounded bg-app-down/10 p-2 text-[11px] text-app-down">
@@ -61,23 +59,21 @@ export default function TokenEventsCard({
           {events.map((e) => (
             <li key={`${e.hash}-${e.blockNumber}`} className="py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="tnum text-xs text-app-muted">{formatDateTime(e.timestamp)}</span>
-                <span
-                  className={`chip ${e.origin === 'live' ? 'chip-live' : 'chip-mock'}`}
-                >
+                <Tnum className="text-xs text-app-muted">{formatDateTime(e.timestamp)}</Tnum>
+                <Chip tone={e.origin === 'live' ? 'live' : 'mock'}>
                   {e.origin === 'live' ? '实时' : '历史'}
-                </span>
+                </Chip>
               </div>
               <div className="mt-1 flex items-center gap-2 text-xs">
-                <span className="tnum text-app-muted">{shortAddress(e.from, 6)}</span>
+                <Tnum className="text-app-muted">{shortAddress(e.from, 6)}</Tnum>
                 <span className="text-app-muted">→</span>
-                <span className="tnum text-app-muted">{shortAddress(e.to, 6)}</span>
-                <span className="tnum ml-auto text-app-text">
+                <Tnum className="text-app-muted">{shortAddress(e.to, 6)}</Tnum>
+                <Tnum className="ml-auto text-app-text">
                   {formatTokenAmount(e.value, token.decimals)} {token.symbol}
-                </span>
+                </Tnum>
               </div>
               <div className="mt-0.5 flex items-center gap-2 text-[11px] text-app-muted">
-                <span className="tnum">区块 {e.blockNumber.toString()}</span>
+                <Tnum>区块 {e.blockNumber.toString()}</Tnum>
                 {explorer && (
                   <a
                     className="truncate text-app-accent underline-offset-2 hover:underline"
@@ -103,6 +99,6 @@ export default function TokenEventsCard({
         历史事件同样走 <code className="text-app-text">eth_getLogs</code>（按区块范围查询）——
         只订阅不拉历史会漏掉页面打开之前发生的转账。
       </p>
-    </section>
+    </Panel>
   )
 }

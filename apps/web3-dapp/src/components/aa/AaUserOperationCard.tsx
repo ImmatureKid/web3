@@ -2,6 +2,7 @@ import { formatEther } from 'viem'
 import type { Address, Hex } from 'viem'
 import type { AaPaymasterState, AaReceiptView, AaUserOperationView } from '@web3/core/types/aa'
 import { shortAddress, shortHex } from '@web3/core/lib/format'
+import { Chip, Panel, Tnum } from '@web3/ui'
 
 function Field({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
   return (
@@ -42,11 +43,11 @@ export default function AaUserOperationCard({
 
   return (
     <div className="space-y-4">
-      <div className="panel">
-        <div className="panel-header">
+      <Panel>
+        <Panel.Header as="div">
           <span>UserOperation 字段</span>
-          <span className="chip chip-mock">ERC-4337 v0.6</span>
-        </div>
+          <Chip tone="mock">ERC-4337 v0.6</Chip>
+        </Panel.Header>
         <div className="p-4">
           {!operation ? (
             <p className="text-[11px] text-app-muted">尚未构造。运行流程后这里会显示完整的 11 个字段。</p>
@@ -85,17 +86,17 @@ export default function AaUserOperationCard({
             </>
           )}
         </div>
-      </div>
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-header">
+      <Panel>
+        <Panel.Header as="div">
           <span>执行回执</span>
           {receipt && (
-            <span className={`chip ${receipt.success ? 'chip-live' : 'chip-mock'}`}>
+            <Chip tone={receipt.success ? 'live' : 'mock'}>
               {receipt.success ? '成功' : '失败'}
-            </span>
+            </Chip>
           )}
-        </div>
+        </Panel.Header>
         <div className="p-4">
           {!receipt ? (
             <p className="text-[11px] text-app-muted">尚未拿到回执。</p>
@@ -115,9 +116,9 @@ export default function AaUserOperationCard({
           <div className="mt-3 border-t border-app-border/60 pt-2 text-[11px] text-app-muted">
             <div className="flex items-center justify-between">
               <span>Paymaster 额度</span>
-              <span className="tnum">
+              <Tnum>
                 {paymaster.sponsoredGas.toString()} / {paymaster.quota.toString()} Gas
-              </span>
+              </Tnum>
             </div>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded bg-app-panel-2">
               <div
@@ -128,14 +129,14 @@ export default function AaUserOperationCard({
             </div>
             <div className="mt-1 flex items-center justify-between">
               <span>剩余额度</span>
-              <span className="tnum">
+              <Tnum>
                 {remainingGas.toString()} Gas
                 {estimatedRuns !== undefined && (
                   <span className="ml-1 text-app-muted">
                     （按上次 {paymaster.lastGasUsed.toString()} Gas/次估算，约可再跑 {estimatedRuns.toString()} 次）
                   </span>
                 )}
-              </span>
+              </Tnum>
             </div>
             {estimatedRuns !== undefined && estimatedRuns === 0n && (
               <p className="mt-1 text-app-down">
@@ -148,13 +149,13 @@ export default function AaUserOperationCard({
             </div>
             <div className="mt-1 flex items-center justify-between">
               <span>Bundler</span>
-              <span className="chip chip-mock">
+              <Chip tone="mock">
                 {bundler.mode === 'local' ? '本地模拟 Bundler' : '真实 Bundler RPC'}
-              </span>
+              </Chip>
             </div>
           </div>
         </div>
-      </div>
+      </Panel>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useRecentTrades } from '@web3/core/hooks/useMarketData'
 import { formatFixed, formatPrice, formatTime } from '@web3/core/lib/format'
+import { Panel, Skeleton, Tnum } from '@web3/ui'
 
 /** 最近成交明细 */
 export default function RecentTrades({ symbol }: { symbol: string }) {
@@ -7,13 +8,13 @@ export default function RecentTrades({ symbol }: { symbol: string }) {
   const trades = data?.data ?? []
 
   return (
-    <section className="panel flex h-full flex-col">
-      <header className="panel-header">
+    <Panel as="section" className="flex h-full flex-col">
+      <Panel.Header as="header">
         <span>最新成交</span>
         <span className="text-[11px] font-normal text-app-muted">
           {data?.source === 'mock' ? '模拟数据' : '实时'}
         </span>
-      </header>
+      </Panel.Header>
 
       <div className="grid grid-cols-3 px-3 py-1.5 text-[11px] text-app-muted">
         <span>价格</span>
@@ -25,7 +26,7 @@ export default function RecentTrades({ symbol }: { symbol: string }) {
         {isLoading && trades.length === 0 ? (
           <div className="space-y-1 px-3">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="skeleton h-4 w-full rounded" />
+              <Skeleton className="h-4 w-full rounded" key={i} />
             ))}
           </div>
         ) : (
@@ -34,15 +35,15 @@ export default function RecentTrades({ symbol }: { symbol: string }) {
               key={t.id}
               className="grid grid-cols-3 px-3 py-[3px] text-[11px] hover:bg-app-panel-2"
             >
-              <span className={`tnum ${t.isBuyerMaker ? 'text-app-down' : 'text-app-up'}`}>
+              <Tnum className={t.isBuyerMaker ? 'text-app-down' : 'text-app-up'}>
                 {formatPrice(t.price)}
-              </span>
-              <span className="tnum text-right text-app-text">{formatFixed(t.amount, 4)}</span>
-              <span className="tnum text-right text-app-muted">{formatTime(t.time)}</span>
+              </Tnum>
+              <Tnum className="text-right text-app-text">{formatFixed(t.amount, 4)}</Tnum>
+              <Tnum className="text-right text-app-muted">{formatTime(t.time)}</Tnum>
             </div>
           ))
         )}
       </div>
-    </section>
+    </Panel>
   )
 }

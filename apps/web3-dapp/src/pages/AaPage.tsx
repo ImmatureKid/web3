@@ -7,6 +7,7 @@ import AaUserOperationCard from '@/components/aa/AaUserOperationCard'
 import { useAaFlow, type AaSignerMode } from '@web3/core/hooks/useAaFlow'
 import { AA_TARGET_ADDRESS } from '@web3/core/config/aa'
 import type { AaFault } from '@web3/core/types/aa'
+import { Chip, Panel } from '@web3/ui'
 
 const ROLES = [
   {
@@ -54,11 +55,11 @@ export default function AaPage() {
 
   return (
     <div className="space-y-4">
-      <div className="panel p-4">
+      <Panel className="p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">ERC-4337 账户抽象</h2>
-          <span className="chip chip-mock">v0.6</span>
-          <span className="chip chip-live">{activeChain.name}</span>
+          <Chip tone="mock">v0.6</Chip>
+          <Chip tone="live">{activeChain.name}</Chip>
           <span className="text-[11px] text-app-muted">
             UserOperation · EntryPoint · Bundler · Paymaster
           </span>
@@ -78,7 +79,7 @@ export default function AaPage() {
             </div>
           ))}
         </div>
-      </div>
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AaFlowCard

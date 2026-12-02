@@ -1,4 +1,5 @@
 import SiweLoginCard from '@/components/auth/SiweLoginCard'
+import { Chip, Panel } from '@web3/ui'
 
 /** EIP-4361 的标准四步流程 */
 const STEPS = [
@@ -41,10 +42,10 @@ const CHECKS = [
 export default function LoginPage() {
   return (
     <div className="space-y-4">
-      <div className="panel p-4">
+      <Panel className="p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">Sign-In with Ethereum</h2>
-          <span className="chip chip-mock">EIP-4361</span>
+          <Chip tone="mock">EIP-4361</Chip>
           <span className="text-[11px] text-app-muted">零 Gas · 无密码 · 可撤销</span>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-app-muted">
@@ -52,14 +53,14 @@ export default function LoginPage() {
           写进消息，用户用钱包签名，服务端验签通过后签发会话。
           因为 nonce 一次性、消息绑定域名与链，同一条签名无法被搬到别的站点或链上重放。
         </p>
-      </div>
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
         <SiweLoginCard />
 
         <div className="space-y-4">
-          <div className="panel">
-            <div className="panel-header">标准流程（EIP-4361）</div>
+          <Panel>
+            <Panel.Header as="div">标准流程（EIP-4361）</Panel.Header>
             <ol className="space-y-3 p-4">
               {STEPS.map((step) => (
                 <li key={step.title} className="text-[11px] leading-relaxed">
@@ -68,10 +69,10 @@ export default function LoginPage() {
                 </li>
               ))}
             </ol>
-          </div>
+          </Panel>
 
-          <div className="panel">
-            <div className="panel-header">服务端必须做的校验</div>
+          <Panel>
+            <Panel.Header as="div">服务端必须做的校验</Panel.Header>
             <ul className="space-y-2 p-4">
               {CHECKS.map((item) => (
                 <li key={item} className="flex gap-2 text-[11px] leading-relaxed text-app-muted">
@@ -80,9 +81,9 @@ export default function LoginPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </Panel>
 
-          <div className="panel p-4 text-[11px] leading-relaxed text-app-muted">
+          <Panel className="p-4 text-[11px] leading-relaxed text-app-muted">
             <div className="mb-1 text-[12px] font-semibold text-app-accent">本项目的边界</div>
             这个项目没有后端，nonce 表与会话表用 localStorage
             模拟服务端存储，校验规则与真实服务端一致。迁移到线上时，
@@ -91,7 +92,7 @@ export default function LoginPage() {
             <code className="mx-1 font-mono text-app-text">getSession</code>{' '}
             三个函数需要搬到服务端，前端改为调用 HTTP 接口；
             会话 token 也应改用 httpOnly Cookie，而不是 localStorage。
-          </div>
+          </Panel>
         </div>
       </div>
     </div>

@@ -9,7 +9,7 @@
       "@web3/core/*": ["../../packages/web3-core/src/*"],
       "@web3/ui": ["../../packages/ui/src/index.ts"]
     },
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node", "vitest/globals"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "vitest.config.ts"]
 }

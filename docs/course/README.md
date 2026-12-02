@@ -45,6 +45,7 @@
 | 019 | [ERC-20 合约交互：读、写、事件三条链路怎么走](./019-erc20-contract-interaction.md) | `TokenPage.tsx`、`useToken.ts`、`tokens.ts` | 中等 |
 | 020 | [SIWE 签名登录是怎么做的？——用一条签名换会话](./020-siwe-sign-in.md) | `LoginPage.tsx`、`siwe.ts`、`useSiweAuth.ts` | 中等 |
 | 021 | [ERC-4337 账户抽象是怎么跑的？——把「签名」和「发交易」拆成两件事](./021-erc4337-account-abstraction.md) | `AaPage.tsx`、`aaBundler.ts`、`aaAccount.ts`、`useAaFlow.ts` | 较难 |
+| 022 | [单体项目要不要拆 monorepo？——组件库 + CI-CD 的完整改造](./022-monorepo-ci-cd-component-library.md) | `packages/ui`、`packages/web3-core`、`.github/workflows/` | 较难 |
 
 ---
 
@@ -161,3 +162,17 @@
 - viem `bundlerActions` / `paymasterActions` 的方法清单与参数形状
 - `toSmartAccount`（viem）封装与本项目手写编码层的取舍
 - 智能账户钱包（Safe）与 ERC-4337 账户的关系
+- pnpm workspace 与 `workspace:*` 协议的软链机制
+- Turborepo 2.x 的 `tasks` 字段（不是旧版 `pipeline`）与包级覆盖语法 `@web3/core#build`
+- pnpm 10 的 `onlyBuiltDependencies` 与 postinstall 拦截
+- 源码直引 vs 预构建：`import.meta.env` 构建期替换对包形态的约束
+- 库内部禁用 `paths` 别名的原因（TS 用编译单元所属 tsconfig 解析）
+- Tailwind v4 的 `@source` 跨包扫描与 `@theme` 令牌继承
+- ESLint 9 flat config 的数组叠加模型与 `tseslint.config()` 辅助函数
+- Vitest 2 vs 3 的 `Assertion` 类型来源差异（`vitest` vs `@vitest/expect`）
+- jest-dom 6.x vs 7.x 的类型增强目标差异
+- GitHub Actions 的 `concurrency` 取消机制与 `pnpm/action-setup` 的 `packageManager` 读取
+- `--frozen-lockfile` 在 CI 中的意义
+- Vercel 预览部署三步（pull / build / deploy --prebuilt）与 monorepo 下 `vercel.json` 的位置
+- 组件库 `sideEffects: ["*.css"]` 声明的作用（避免 CSS 被 tree-shake 掉）
+- `Object.assign` 组合式导出与子组件各自的 props 类型保留

@@ -1,5 +1,6 @@
 import { SYMBOLS } from '@web3/core/config/constants'
 import { useMarketStore } from '@web3/core/store/marketStore'
+import { Select } from '@web3/ui'
 
 /** 交易对选择器 */
 export default function SymbolPicker() {
@@ -11,18 +12,15 @@ export default function SymbolPicker() {
       <label htmlFor="symbol-select" className="text-xs text-app-muted">
         交易对
       </label>
-      <select
-        id="symbol-select"
-        className="field !w-auto !py-1.5 font-medium"
+      <Select className="!w-auto !py-1.5 font-medium" id="symbol-select"
         value={symbol}
-        onChange={(e) => setSymbol(e.target.value)}
-      >
+        onChange={(e) => setSymbol(e.target.value)}>
         {SYMBOLS.map((s) => (
           <option key={s} value={s}>
             {s}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   )
 }
