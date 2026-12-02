@@ -257,6 +257,38 @@ nslookup qwer.vercel.app
 
 **结论**：本机连不上 Vercel 不代表部署失败。判断部署是否成功，看 **Vercel 后台的 Deployment 状态 + 浏览器能不能打开**。
 
+### 8. 部署成功了，但域名 404——Vercel 项目名被占用
+
+实际踩到的第二个坑：Vercel 后台显示 **`Deployed to Production`**（1 分钟完成，部署成功页还自动抓了一张渲染好的站点截图），但从干净网络访问 `https://qwer.vercel.app` 却返回：
+
+```
+HTTP/2 404
+X-Vercel-Error: NOT_FOUND
+Server: Vercel
+X-Vercel-Id: iad1::cttv2-...
+```
+
+Vercel 的 404 页正文是 `This page doesn't exist / It may have been moved, removed, or never existed.`——**不是** SPA 的 index.html。
+
+**根因**：Vercel 的**项目名全局唯一**。`qwer` 这种烂大街的名字早被占了，Vercel 给你分配的真实域名是带后缀的 `qwer-<hash>.vercel.app`，而 `qwer.vercel.app` 指向的是另一个（没有可用部署的）项目。
+
+**识别特征**：
+
+| 现象 | 判断 |
+| --- | --- |
+| 部署成功页有截图，但直接访问 404 且响应头带 `X-Vercel-Error: NOT_FOUND` | 域名指错了 |
+| `X-Vercel-Id: iad1::...`（Vercel 自己回了 404，不是你的应用） | 服务端就没有产物 |
+| GitHub API `/deployments`、`/environments`、`/commits/main/status` 全是 0 | Vercel GitHub 集成没生效（没装 GitHub App / 没授权仓库） |
+
+**解法**：
+
+1. 进 Vercel 项目 → **Settings → Domains**（或 Deployments 页看最新部署的 URL），拿真实域名；
+2. 顺手把项目名改成不容易被占的（如 `web3-dapp-<你的名字>`），顺便解决域名太难看的问题；
+3. 在项目 **Settings → Git** 里安装 Vercel GitHub App 并授权 `ImmatureKid/web3`，之后推 `main` 才会自动部署（否则 GitHub 侧一条 deployment/status 记录都不会有）。
+
+> 教训：**部署成功 ≠ 域名正确**。每次部署完都应该访问一次真实域名确认拿到 200，
+> 而不是看到「Deployed to Production」就收工。
+
 ---
 
 ## 小结

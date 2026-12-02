@@ -38,10 +38,14 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 
 | 环境 | 地址 | 触发方式 |
 | --- | --- | --- |
-| 生产 | <https://qwer.vercel.app> | 推 `main` → Vercel GitHub 集成自动部署 |
+| 生产 | Vercel 项目 `qwer`，域名以 **Vercel 后台 → Settings → Domains** 为准 | 推 `main` → Vercel GitHub 集成自动部署 |
 | 预览 | `*.vercel.app` | 推非 `main` 分支 / 开 PR → `preview-deploy.yml` 生成 |
 
-> 生产域名跟随 Vercel 项目名（当前 `qwer`）。改了项目名后域名会变，记得同步本表。
+> ⚠️ **别想当然地认为生产域名就是 `<项目名>.vercel.app`**：Vercel 的项目名全局唯一，
+> `qwer` 这种常见名字很可能已被占用，Vercel 会自动分配带后缀的真实域名
+> （形如 `qwer-<hash>.vercel.app`）。**以后台 Domains 页列出的为准**，
+> 否则会出现「部署成功但访问 404 NOT_FOUND」。
+>
 > 预览部署需要先配好三个 GitHub Secret（`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`），
 > 完整步骤见 [笔记 024](./docs/course/024-preview-deploy-vercel-github-actions.md)。
 
