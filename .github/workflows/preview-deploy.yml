@@ -85,3 +85,19 @@ jobs:
               issue_number,
               body: `### 🚀 预览环境已就绪\n\n[打开预览站](${url})\n\n提交：${context.sha.slice(0, 7)}`,
             })
+
+      # 同时写到 run 页面的 Summary 面板：非 PR 触发时（分支 push / 手动 dispatch）
+      # 也能一眼看到地址，不用翻日志
+      - name: 输出预览摘要
+        run: |
+          {
+            echo "### 🚀 预览环境已就绪"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 预览地址 | [${{ steps.deploy.outputs.url }}](${{ steps.deploy.outputs.url }}) |"
+            echo "| 提交 | [\`${GITHUB_SHA:0:8}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) |"
+            echo "| 分支 | \`${GITHUB_REF_NAME}\` |"
+            echo ""
+            echo "> ⚠️ 预览站托管在 Vercel，**国内网络访问可能受限**（国内可直连的固定地址见 README）。"
+          } >> "$GITHUB_STEP_SUMMARY"

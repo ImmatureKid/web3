@@ -1,6 +1,7 @@
 # Web3 DApp Starter
 
 [![CI](https://github.com/ImmatureKid/web3/actions/workflows/ci.yml/badge.svg)](https://github.com/ImmatureKid/web3/actions/workflows/ci.yml)
+[![Pages Deploy](https://github.com/ImmatureKid/web3/actions/workflows/deploy-github-pages.yml/badge.svg)](https://github.com/ImmatureKid/web3/actions/workflows/deploy-github-pages.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)

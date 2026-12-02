@@ -33,6 +33,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # 声明部署环境后，仓库首页与 commit 页面会出现「Deployed to github-pages」
+    # 卡片，点击直达线上地址——不用再去 Actions 日志里翻。
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.url }}
+
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -73,6 +79,53 @@ jobs:
           git commit -m "deploy: ${GITHUB_SHA}"
           git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
 
-      - name: 回写部署地址
+      - name: 等待发布并验收
+        id: publish
+        # 写 $GITHUB_STEP_SUMMARY 的内容会渲染到 run 页面底部的「Summary」面板，
+        # 比翻日志直观得多：线上地址、提交、逐条路由的 HTTP 码与内容校验结果。
         run: |
-          echo "已发布：https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          SITE_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          echo "url=${SITE_URL}" >> "$GITHUB_OUTPUT"
+
+          # Pages 推送后 CDN 有传播延迟，先轮询到首页 200 再验收
+          READY=0
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "$SITE_URL" || echo 000)
+            if [ "$CODE" = "200" ]; then READY=1; break; fi
+            sleep 3
+          done
+
+          ROWS=""
+          for P in / /login /wallet /token /aa /tools; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "${SITE_URL}${P}" || echo 000)
+            if curl -s "${SITE_URL}${P}" | grep -q 'id="root"'; then
+              CONTENT="✅ 正常"
+            else
+              CONTENT="❌ 异常"
+            fi
+            ROWS="${ROWS}| \`${P}\` | ${CODE} | ${CONTENT} |\n"
+          done
+
+          {
+            echo "### 🚀 部署成功"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 线上地址 | [${SITE_URL}](${SITE_URL}) |"
+            echo "| 提交 | [\`${GITHUB_SHA:0:8}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) |"
+            echo "| 触发者 | @${GITHUB_ACTOR} |"
+            echo "| CDN 就绪 | $([ "$READY" = "1" ] && echo "✅ 已生效" || echo "⚠️ 超时，请手动检查") |"
+            echo ""
+            echo "### 路由自检"
+            echo ""
+            echo "| 路由 | HTTP | 内容校验 |"
+            echo "| --- | --- | --- |"
+            printf "%b" "$ROWS"
+            echo ""
+            echo "> 深层路由 HTTP 404 属正常现象：GitHub Pages 不支持重写规则，"
+            echo "> 本项目用 \`404.html\` 兼顶 SPA 深链，**看内容不看状态码**。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$READY" != "1" ]; then
+            echo "::warning::首页在 60s 内未返回 200，可能 CDN 尚未生效或发布失败"
+          fi
