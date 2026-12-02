@@ -109,10 +109,10 @@ web3/
 │   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
 │   └── course/                 # 学习笔记（问题 → 解答 → 原理）
 │       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-│       └── 001-react-strict-mode.md … 024-preview-deploy-vercel-github-actions.md
+│       └── 001-react-strict-mode.md … 025-pnpm-dual-instance-react-context-split.md
 │
 ├── scripts/
-│   └── check-deps.mjs           # 依赖声明自检（防「本地绿、CI 红」）
+│   └── check-deps.mjs           # 依赖声明自检 + 单例包未分裂（防「本地绿、CI 红」）
 │
 ├── pnpm-workspace.yaml        # workspace 包声明 + onlyBuiltDependencies
 ├── turbo.json                 # 任务图（build / typecheck / test / lint / dev）
@@ -179,7 +179,7 @@ import { Button, Chip, Panel, Tnum } from '@web3/ui'
 | 能力 | 实现 | 命令 |
 | --- | --- | --- |
 | 任务编排 + 缓存 | Turborepo 2.x（`tasks` + `dependsOn: ["^build"]`） | `pnpm build` |
-| 依赖声明自检 | `scripts/check-deps.mjs`（防止本地绿、CI 红） | `pnpm check:deps` |
+| 依赖声明自检 | `scripts/check-deps.mjs`（防止本地绿、CI 红）+ 单例包未分裂检查 | `pnpm check:deps` |
 | 代码规范 | ESLint 9 flat config + typescript-eslint + react-hooks | `pnpm lint` |
 | 单元测试 | Vitest 3（core 用 node 环境，ui/app 用 jsdom） | `pnpm test` |
 | 类型检查 | 每个包独立 `tsc --noEmit`，turbo 编排 | `pnpm typecheck` |
@@ -192,6 +192,12 @@ CI 流水线固定五道闸门：`check:deps → typecheck → lint → test →
 > **为什么多一道 `check:deps`？** 包内 `import` 了什么，就必须在自己的 `package.json` 里声明什么。
 > 否则本地会靠根 `node_modules` 的偶然提升侥幸编译通过，CI 干净环境（pnpm 严格隔离）必挂。
 > 详见 [笔记 023](docs/course/023-ci-undeclared-dependency-troubleshooting.md)。
+
+> **它还检查「单例包未分裂」。** pnpm 严格隔离下，同一个包可能被装成**多个物理目录**
+> （版本号一模一样也是两个模块实例）。对靠 React Context 传状态的包（wagmi、react-query）
+> 这会让 Provider 与 hook 读的不是同一个 Context，登录时报
+> `WagmiProviderNotFoundError`。该检查会对比各包 `node_modules` 的真实路径，提前拦下。
+> 详见 [笔记 025](docs/course/025-pnpm-dual-instance-react-context-split.md)。
 
 预览部署需要在仓库 Settings → Secrets 配三个变量：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`。
 
