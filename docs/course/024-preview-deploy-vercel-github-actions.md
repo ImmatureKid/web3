@@ -165,7 +165,9 @@ pnpm preview --port 4174 --host 127.0.0.1   # vite preview 会按 SPA 规则回�
 ```
 
 ```powershell
-foreach ($r in @("/","/wallet","/login","/tokens","/account-abstraction","/tools")) {
+# 路由清单以 apps/web3-dapp/src/App.tsx 的 <Routes> 为准：
+#   /  /wallet  /login  /token  /aa  /tools   （path="*" 兜底到行情页）
+foreach ($r in @("/","/wallet","/login","/token","/aa","/tools")) {
   $resp = Invoke-WebRequest -Uri "http://127.0.0.1:4174$r" -UseBasicParsing
   Write-Output "$r -> $($resp.StatusCode) len=$($resp.RawContentLength)"
 }
@@ -386,8 +388,24 @@ https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fdeployment-pr
 /                      → 200  text/html
 /wallet                → 200  text/html
 /tools                 → 200  text/html
-/account-abstraction   → 200  text/html
+/aa                    → 200  text/html
 ```
+
+> ⚠️ **路由清单别写错。** 真实路由定义在 `apps/web3-dapp/src/App.tsx`：
+>
+> | 路径 | 页面 |
+> | --- | --- |
+> | `/` | 行情页 |
+> | `/wallet` | 钱包页 |
+> | `/login` | 登录页（SIWE） |
+> | `/token` | 代币页（ERC-20） |
+> | `/aa` | 账户抽象页（ERC-4337） |
+> | `/tools` | 工具箱页 |
+> | `*` | 兜底 → 行情页 |
+>
+> 账户抽象页是 **`/aa`**，不是 `/account-abstraction`。
+> 写错会静默命中 `path="*"` 兜底——**HTTP 依然返回 200**，
+> 但你测的根本不是那个页面，很容易得出「路由正常」的错误结论。
 
 关键响应头：
 

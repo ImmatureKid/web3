@@ -240,6 +240,31 @@ WagmiProviderNotFoundError  →  web3-CZP0UzW8.js = 1 次
 
 **只有 1 次**，说明产物里只有一份 wagmi（修复前会是 2 次）。
 
+### 运行时实测（本地 dev server）
+
+`pnpm dev` 起来后，在浏览器里实测：
+
+| 检查项 | 结果 |
+| --- | --- |
+| 控制台 error | **0 条**（全程仅 1 条 Binance WebSocket warn，与 wagmi 无关） |
+| `WagmiProviderNotFoundError` | **未复现** |
+| 连接钱包弹窗 | 正常，5 个钱包全在（MetaMask / Rabby / OKX / 币安 / Browser） |
+| `/`、`/login`、`/wallet`、`/aa`、`/token`、`/tools` | 全部正常渲染 |
+
+**最直接的运行时证据**——用浏览器 Performance API 数一下实际加载了几份 wagmi：
+
+```js
+performance.getEntriesByType('resource')
+  .filter(e => e.name.includes('wagmi.js')).length
+// → 1
+```
+
+`viem.js` / `rainbowkit.js` / `react.js` / `react-dom_client.js` 也都是 **1**。
+
+> 登录页能**完整渲染**本身就是有力证据：
+> `useSiweAuth` 内部的 `useAccount` / `useSignMessage` 要是在 Provider 之外，
+> React 会直接抛错卸载整棵组件树，页面会白屏或只剩半截。
+
 ---
 
 ## 注意事项 / 坑
