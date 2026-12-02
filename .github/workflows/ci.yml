@@ -43,6 +43,12 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # 第一道闸门：依赖声明自检。
+      # 防止「包内 import 了某个包但自己 package.json 没声明」——
+      # 这种代码本地会靠 node_modules 偶然提升侥幸通过，CI 干净环境必挂。
+      - name: 依赖声明检查
+        run: pnpm check:deps
+
       # turbo 会按任务图自动决定顺序与并行度：
       # typecheck 依赖各包的 ^typecheck，build 依赖 ^build，test 依赖 ^build。
       - name: 类型检查
