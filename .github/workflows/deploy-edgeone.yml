@@ -66,13 +66,20 @@ jobs:
         run: cp edgeone.json apps/web3-dapp/dist/edgeone.json
 
       - name: 部署到 EdgeOne
-        # 还没配 Secret 时跳过，避免 CI 挂红（GitHub Actions 允许在 if 里读 secrets）
-        if: ${{ secrets.EDGEONE_API_TOKEN != '' }}
+        # 注意：**不要**用 `if: ${{ secrets.XXX != '' }}` 来做条件判断。
+        # `secrets` context 在 step 的 if 表达式里不可用，会导致整个 workflow
+        # 文件校验失败（GitHub 报 “This run likely failed because of a workflow
+        # file issue”，run 页面里一个 step 都没有）。
+        # 正确做法：把 secret 传进 env，在 shell 里判断。
         env:
           EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
           EDGEONE_PROJECT: ${{ secrets.EDGEONE_PROJECT }}
           EDGEONE_AREA: ${{ inputs.area || 'overseas' }}
         run: |
+          if [ -z "$EDGEONE_API_TOKEN" ] || [ -z "$EDGEONE_PROJECT" ]; then
+            echo "未配置 EDGEONE_API_TOKEN / EDGEONE_PROJECT，跳过部署。"
+            exit 0
+          fi
           npx -y edgeone@latest makers deploy apps/web3-dapp/dist \
             --name "$EDGEONE_PROJECT" \
             --token "$EDGEONE_API_TOKEN" \
