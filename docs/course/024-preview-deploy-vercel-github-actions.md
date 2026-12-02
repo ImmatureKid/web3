@@ -109,6 +109,8 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，所以这个「
 | CI | 46826064660 | ✅ success | 分支上五道闸门同样全绿 |
 | Preview Deploy | 46826064615 | ❌ failure（exit 2） | **仅第 7 步「部署预览」失败**，前 6 步全绿（当时还没配凭证） |
 | Preview Deploy（配好凭证后重跑） | 46835448285 | ✅ **success** | 八个 step 全绿，第 7 步 `vercel deploy --prebuilt` 成功 |
+| Preview Deploy（修完 wagmi 双实例后重跑） | 46839297949 | ✅ **success** | 修复双实例后的第一版，sha `21fa94b` |
+| Preview Deploy（文档同步后重跑） | 46849885609 | ✅ **success** | sha `0e49c91`，Build 27s / Ready 4s |
 
 配好凭证后的关键日志：
 

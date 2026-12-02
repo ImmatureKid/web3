@@ -38,7 +38,7 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 
 | 环境 | 地址 | 触发方式 |
 | --- | --- | --- |
-| 预览 | `https://qwer-2rulqjuwq-qwer-9def.vercel.app`（每次部署都会变，最新地址看 Actions 日志） | 推非 `main` 分支 / 开 PR / 手动 dispatch → `preview-deploy.yml` 生成 |
+| 预览 | `https://qwer-5253bi3sq-qwer-9def.vercel.app`（每次部署都会变，最新地址看 Actions 日志） | 推非 `main` 分支 / 开 PR / 手动 dispatch → `preview-deploy.yml` 生成 |
 | 生产 | Vercel 项目 `qwer`，域名以 **Vercel 后台 → Settings → Domains** 为准 | 推 `main` → Vercel GitHub 集成自动部署 |
 
 > ⚠️ **别想当然地认为生产域名就是 `<项目名>.vercel.app`**：Vercel 的项目名全局唯一，
