@@ -15,6 +15,19 @@ import path from 'node:path'
  * 造成「dev 用源码、build 用产物」两套解析路径不一致。
  */
 export default defineConfig({
+  /**
+   * 部署基路径。
+   *
+   * 默认 '/'（根路径）适用于 Vercel、EdgeOne 这类独占域名的托管；
+   * 但 GitHub Pages 只能挂在仓库子路径下（`https://<user>.github.io/web3/`），
+   * 那时资源引用必须带上前缀，否则打包出来的 `/assets/xxx.js` 会 404。
+   *
+   * 所以把 base 做成可被环境变量覆盖：
+   *   BASE_PATH=/web3/ pnpm build
+   * 构建后 `import.meta.env.BASE_URL` 会等于这个值，
+   * `main.tsx` 用它给 BrowserRouter 设 basename，两处自动对齐。
+   */
+  base: process.env.BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

@@ -1,0 +1,74 @@
+name: Deploy GitHub Pages
+
+# 发布到 GitHub Pages —— 国内可直连的公开地址
+#
+# 为什么再上一条流水线：
+#   Vercel 的 *.vercel.app 在国内被干扰（DNS 污染 / SNI 阻断），
+#   EdgeOne 的 *.edgeone.dev 在中国大陆网络环境直接返回 401（官方合规拦截）。
+#   实测本机（国内网络、不走代理）：
+#     github.io → 200 ✅   netlify.app → 200 ✅   vercel.app → 000 ❌   edgeone.dev → 401 ❌
+#
+# GitHub Pages 的地址是固定的（https://immaturekid.github.io/web3/），
+# 不会像预览地址那样每次部署都变，适合直接写进简历。
+#
+# 两个 GitHub Pages 特有的坑（本流水线已处理）：
+#   1. 子路径 base —— 资源引用要带 /web3/ 前缀，否则 assets 全 404
+#   2. SPA 回退   —— Pages 不支持重写规则，用 404.html 兜底实现深链直达
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 部署到 GitHub Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建（带子路径 base）
+        run: pnpm build
+        env:
+          BASE_PATH: /web3/
+
+      - name: 生成 SPA 回退页
+        # Pages 找不到 /web3/login 时会返回 404.html；
+        # 把它做成 index.html 的副本，React Router 就能接管并正常渲染该路由。
+        run: cp apps/web3-dapp/dist/index.html apps/web3-dapp/dist/404.html
+
+      - name: 发布到 gh-pages 分支
+        run: |
+          cd apps/web3-dapp/dist
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy: ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
+
+      - name: 回写部署地址
+        run: |
+          echo "已发布：https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"

@@ -5,7 +5,8 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**"],
+      "env": ["BASE_PATH"]
     },
     "@web3/core#build": {
       "dependsOn": ["^build"],
