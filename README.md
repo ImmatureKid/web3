@@ -1,5 +1,18 @@
 # Web3 DApp Starter
 
+[![CI](https://github.com/ImmatureKid/web3/actions/workflows/ci.yml/badge.svg)](https://github.com/ImmatureKid/web3/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![wagmi](https://img.shields.io/badge/wagmi-2-CC6EF5?logo=ethereum&logoColor=white)](https://wagmi.sh/)
+[![RainbowKit](https://img.shields.io/badge/RainbowKit-2-E4405F?logo=rainbowkit&logoColor=white)](https://www.rainbowkit.com/)
+[![Vercel](https://img.shields.io/badge/deploy-Vercel-000?logo=vercel&logoColor=white)](https://qwer-qwer-9def.vercel.app)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
+
+> 🔗 **在线体验**：<https://qwer-qwer-9def.vercel.app>
+> （国内网络访问 `*.vercel.app` 可能受限，部署本身与网络无关，见[笔记 026](./docs/course/026-vercel-git-integration-and-cn-access.md)）
+
 一个开箱即用的 **Web3 前端工程脚手架**：内置 K 线行情图表、钱包连接、多链余额与常用链上工具演示。
 
 技术栈：React 19 + TypeScript + Vite 6 + Tailwind CSS 4 + wagmi 2 + viem + RainbowKit 2 + lightweight-charts 5 + TanStack Query 5 + zustand + ethers 6 + @account-abstraction/contracts 0.6
@@ -9,6 +22,44 @@
 > 📘 **需求文档**：项目的完整需求说明书（含「需求 → 代码」对照表），见 [`docs/需求文档.md`](./docs/需求文档.md)。建议先读它建立整体认知，再逐个功能对照代码看。
 >
 > 📖 **学习笔记**：本项目遇到的问题与解答都记录在 [`docs/course/`](./docs/course/)，从 [目录索引](./docs/course/README.md) 开始。
+
+---
+
+## 界面预览
+
+### 行情：K 线 + 盘口 + 逐笔成交
+
+lightweight-charts 绘制，1 分钟到 1 天多周期切换；数据源优先 Binance 实时接口，
+失败自动降级到本地 Mock 兜底（截图中右下角标注了当前数据源）。
+
+![行情页](./docs/images/market.png)
+
+### 钱包：多链余额与自定义 RPC
+
+wagmi 2 + RainbowKit 2，支持 4 种注入式钱包与 WalletConnect 扫码登录；
+每个链的 RPC URL 可单独覆盖，不填则走公共节点。
+
+![钱包页](./docs/images/wallet.png)
+
+### 代币：ERC-20 读 / 写 / 事件三条链路
+
+`balanceOf` / `allowance` / `approve` / `transfer` 走 viem，
+`Transfer` 事件用 `watchContractEvent` 订阅（HTTP transport 下自动退化为轮询）。
+
+![代币页](./docs/images/token.png)
+
+### 账户抽象：ERC-4337 UserOperation 全流程
+
+把「签名」和「发交易」拆成两件事：用户只对 `userOpHash` 签名（不花 Gas），
+由 Bundler 代付并打包提交。页面内置本地模拟 Bundler，可跑完整六步流程。
+
+![账户抽象页](./docs/images/aa.png)
+
+### 工具箱：viem 与 ethers 同操作对照
+
+同一笔调用分别用 viem 和 ethers 实现，直观对比两套 API 的风格差异。
+
+![工具箱页](./docs/images/tools.png)
 
 ---
 
