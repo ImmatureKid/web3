@@ -91,11 +91,13 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 | --- | --- | --- |
 | 预览 | `https://qwer-5253bi3sq-qwer-9def.vercel.app`（每次部署都会变，最新地址看 Actions 日志） | 推非 `main` 分支 / 开 PR / 手动 dispatch → `preview-deploy.yml` 生成 |
 | 生产 | `https://qwer-qwer-9def.vercel.app` | 推 `main` → Vercel GitHub 集成自动部署（已装 Vercel GitHub App，已授权 `ImmatureKid/web3`） |
+| 国内直连 | EdgeOne Pages（腾讯云，部署后拿到固定项目域名） | 推 `main` → `deploy-edgeone.yml` → `edgeone makers deploy` |
 
 > ⚠️ **国内网络访问 `*.vercel.app` 会被干扰**（DNS 污染 / SNI 阻断）。
-> 部署本身没问题（CI 和 Vercel 都在境外服务器上跑），
-> 但你自己在国内浏览器打不开生产地址。
-> 解决方案见 `docs/course/026-vercel-git-integration-and-cn-access.md`。
+> 部署本身没问题（CI 和 Vercel 都在境外服务器上跑），但国内浏览器打不开。
+> **本项目同时部署到腾讯云 EdgeOne Pages**（免备案、国内可直连），
+> 操作手册见 [`docs/deploy-edgeone.md`](./docs/deploy-edgeone.md)，
+> 原理见 [笔记 026](./docs/course/026-vercel-git-integration-and-cn-access.md)。
 
 > ⚠️ **别想当然地认为生产域名就是 `<项目名>.vercel.app`**：Vercel 的项目名全局唯一，
 > `qwer` 这种常见名字很可能已被占用，Vercel 会自动分配带后缀的真实域名

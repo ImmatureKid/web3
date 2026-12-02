@@ -1,0 +1,75 @@
+name: Deploy EdgeOne
+
+# 部署到腾讯云 EdgeOne Pages（国内可直连，免备案）
+#
+# 链路：GitHub Actions 构建 → edgeone CLI 上传已构建产物 → EdgeOne Pages
+#
+# 为什么不用 EdgeOne 侧的「Git 仓库直连」构建：
+#   EdgeOne 的构建服务器在国内，拉 GitHub 源码经常超时。
+#   把构建放在 GitHub Actions（能访问 GitHub），只把产物丢过去，最稳。
+#
+# 需要的仓库 Secret（Settings → Secrets and variables → Actions）：
+#   EDGEONE_API_TOKEN   在 EdgeOne Makers 控制台生成的 API Token
+#   EDGEONE_PROJECT     项目名（direct upload 类型）
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: edgeone-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: 部署到 EdgeOne Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建
+        run: pnpm build
+
+      - name: 附带 SPA 回退配置
+        # EdgeOne Pages 需要显式声明「所有路径回退到 index.html」，
+        # 否则直接访问 /login 这类深层路由会 404。
+        # edgeone.json 要放在上传目录的根下才会被平台识别。
+        run: cp edgeone.json apps/web3-dapp/dist/edgeone.json
+
+      - name: 部署到 EdgeOne
+        # 还没配 Secret 时跳过，避免 CI 挂红（GitHub Actions 允许在 if 里读 secrets）
+        if: ${{ secrets.EDGEONE_API_TOKEN != '' }}
+        env:
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+          EDGEONE_PROJECT: ${{ secrets.EDGEONE_PROJECT }}
+        run: |
+          npx -y edgeone@latest makers deploy apps/web3-dapp/dist \
+            --name "$EDGEONE_PROJECT" \
+            --token "$EDGEONE_API_TOKEN" \
+            --area overseas \
+            --env production \
+            --platform github-actions
+
+      - name: 回写部署地址
+        if: always()
+        run: |
+          echo "部署完成。项目域名请在 EdgeOne Makers 控制台 → 项目 → 域名管理 查看。"
