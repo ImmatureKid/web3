@@ -18,10 +18,12 @@
     "@tanstack/react-query": "^5.66.0",
     "@web3/core": "workspace:*",
     "@web3/ui": "workspace:*",
+    "ethers": "^6.13.5",
     "lightweight-charts": "^5.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.5",
+    "viem": "^2.23.0",
     "wagmi": "^2.14.0"
   },
   "devDependencies": {
