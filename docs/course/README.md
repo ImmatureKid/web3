@@ -51,6 +51,7 @@
 | 025 | [登录报错 `WagmiProviderNotFoundError`——monorepo 双实例让 React Context 分裂了](./025-pnpm-dual-instance-react-context-split.md) | `packages/web3-core/package.json`、`vite.config.ts`、`scripts/check-deps.mjs` | 较难 |
 | 026 | [推 main 就自动部署——Vercel Git 集成打通，以及「国内连不上 vercel.app」到底怎么回事](./026-vercel-git-integration-and-cn-access.md) | `vercel.json`、`.github/workflows/ci.yml`、`apps/web3-dapp/package.json` | 中等 |
 | 027 | [国内可直连的静态托管怎么选——EdgeOne 401 实测与 GitHub Pages 子路径部署](./027-cn-accessible-static-hosting-and-github-pages.md) | `vite.config.ts`、`main.tsx`、`.github/workflows/deploy-github-pages.yml` | 较难 |
+| 028 | [流水线进度可视化——Job Summary 验收面板、Environment 部署卡片与本地实时跟随](./028-ci-visualization-job-summary-and-deployment-card.md) | `.github/workflows/deploy-github-pages.yml`、`preview-deploy.yml` | 中等 |
 
 ---
 
@@ -206,3 +207,9 @@
 - **GitHub Pages 要求源分支（`gh-pages`）先于站点存在（027 已展开）**
 - **EdgeOne CLI 的真实包名与命令树：`edgeone`（非 `edgeone-cli`）、`makers deploy`**
 - **`edgeone login --site china --local` 把凭据写进工作区，需进 `.gitignore`**
+- **GitHub Actions 的可观测层次：时间轴 / Job Summary / Environment 卡片 / check / 徽章 / `gh` CLI（028 已展开）**
+- **`$GITHUB_STEP_SUMMARY` 写 Markdown 表格的转义坑（`|` 与 `\n`）（028 已展开）**
+- **step 级 `if` 里不能用 `secrets` context，否则整个 workflow 文件校验失败（028 已展开）**
+- **run 名字变成文件路径 = workflow 文件没解析成功（028 已展开）**
+- **environment 的 `deployment_branch_policy` 与「Branch not allowed to deploy」排查（028 已展开）**
+- **`PATCH /environments/{env}` 与 `POST /environments/{env}/deployment-branch-policies` 的权限差异（028 已展开）**

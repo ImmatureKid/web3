@@ -260,6 +260,7 @@ import { Button, Chip, Panel, Tnum } from '@web3/ui'
 | 生产部署 | Vercel（GitHub 集成 + 仓库根 `vercel.json`） | 推 `main` 自动部署 |
 | 预览部署 | GitHub Actions + Vercel（`preview-deploy.yml`） | PR / 非 main 分支自动触发 |
 | 国内直连部署 | GitHub Actions + GitHub Pages（`deploy-github-pages.yml`：子路径 base + `404.html` 回退） | 推 `main` 自动发布 |
+| 流水线可视化 | Job Summary 验收面板 + Environment 部署卡片 + README 徽章 | run 页面底部 Summary |
 
 CI 流水线固定五道闸门：`check:deps → typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。
 
@@ -277,6 +278,21 @@ CI 流水线固定五道闸门：`check:deps → typecheck → lint → test →
 
 **测试部署的最短路径**：推一个非 `main` 分支 → Actions 跑 `Preview Deploy` → 日志里拿 `*.vercel.app` 地址。
 完整步骤见 [笔记 024](docs/course/024-preview-deploy-vercel-github-actions.md)。
+
+### 流水线进度在哪看
+
+| 想看什么 | 去哪看 |
+| --- | --- |
+| 正在跑的第几步、实时日志 | Actions → 对应 run 页面左侧步骤时间轴 |
+| 部署完的结论 | run 页面底部 **Summary 面板**：线上地址 + 逐条路由的 HTTP 码与内容校验表 |
+| 线上地址（不用翻日志） | 仓库首页 / commit 页的 **「Deployed to github-pages」卡片** |
+| PR 评审 | PR 页的红绿勾 + 自动回写的「🚀 预览环境已就绪」评论 |
+| 总体状态 | README 顶部的 `CI` / `Pages Deploy` 徽章 |
+| 本地实时跟随 | `gh run watch <run-id> --interval 10` |
+
+> 深层路由的 HTTP 状态码是 404 属于正常现象（GitHub Pages 无重写规则，用 `404.html` 兼顶 SPA 深链），
+> 验收要看**内容**（`id="root"` 在不在）而不是状态码。
+> 详见 [笔记 028](docs/course/028-ci-visualization-job-summary-and-deployment-card.md)。
 
 ---
 

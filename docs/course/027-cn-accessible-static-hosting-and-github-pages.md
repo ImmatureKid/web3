@@ -213,6 +213,10 @@ Invoke-RestMethod -Method Post -Uri ".../pages" -Headers $h -Body $b -ContentTyp
 
 `edgeone login --local` 会把登录凭据写到工作区的 `.edgeone/auth.json`（含 API Token）。必须加进 `.gitignore`。
 
+### 坑 8：部署流水线本身还会出岔子
+
+给 Pages 流水线加上 `environment: github-pages`（为了拿「Deployed to」卡片）后，遇到过两个与部署内容无关的坑：环境分支策略把 job 在第一步就拒掉；step 级 `if` 里用了 `secrets` context 导致整个 workflow 文件校验失败（run 0 秒、无 step、run 名字变成文件路径）。排查过程与修法见 [笔记 028](./028-ci-visualization-job-summary-and-deployment-card.md)。
+
 ## 小结
 
 1. **选托管平台前，先在目标网络实测**。本项目实测结论：`github.io` ✅ / `netlify.app` ✅ / `vercel.app` ❌ / `edgeone.dev` 401 ❌。宣传语一律不作数。
