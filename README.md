@@ -47,10 +47,13 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 > 否则会出现「部署成功但访问 404 NOT_FOUND」。
 >
 > 如果访问时跳转到 `vercel.com/sso-api`，是 Vercel 的 **Deployment Protection** 开着，
-> 去项目 Settings → Deployment Protection 关掉即可。
+> 去项目 Settings → Deployment Protection 关掉即可（已关闭）。
 >
 > 预览部署的三个 Secret（`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`）已配置，
 > 完整步骤见 [笔记 024](./docs/course/024-preview-deploy-vercel-github-actions.md)。
+>
+> **线上已验收**：4 条路由全 200 且返回 `index.html`（SPA 回退生效），
+> 5 个静态资源 Content-Type 正确（`rewrites` 不误伤 `/assets/*`）。
 
 ---
 

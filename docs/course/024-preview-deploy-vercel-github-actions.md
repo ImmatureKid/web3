@@ -92,8 +92,8 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，所以这个「
 | --- | --- |
 | `vercel.json` 的 `buildCommand` | ✅ 实跑 `pnpm turbo run build --filter=@web3/dapp` → 3 tasks successful |
 | `outputDirectory` | ✅ `apps/web3-dapp/dist` → `index.html`(989B) + `assets/` |
-| SPA fallback | ✅ 6 个路由全 200 返回 index.html(989B) |
-| 静态资源不被误伤 | ✅ `/assets/index-*.css` → 200 `text/css` len=48501 |
+| SPA fallback | ✅ 本地：6 个路由全 200 返回 index.html(989B)；**线上：4 条路由全 200 + `content-disposition: inline; filename="index.html"`** |
+| 静态资源不被误伤 | ✅ 本地 `/assets/index-*.css` → 200 `text/css` len=48501；**线上 5 个 assets 全 200，Content-Type 正确（css→text/css，js→application/javascript）** |
 | CI 五道闸门 | ✅ 依赖声明检查 / 类型检查 / ESLint / 单测 / 构建 全绿 |
 | Vercel API 连通性 | ❌ `api.vercel.com:443` 不通 → 本机部署走不通 |
 | GitHub Actions 触发链路 | ✅ 推 `preview/smoke-test` 分支，CI 与 Preview Deploy 两个 workflow 同时被触发 |
@@ -377,6 +377,52 @@ https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fdeployment-pr
 
 > 排查顺序记住这条：**先看响应码和 `Location` 头，再谈应用逻辑**。
 > 302/404 都可能是「平台层面的拦截」，与应用代码无关。
+
+### 10. 线上最终验收（关掉保护后）
+
+关掉 Deployment Protection 后，从干净网络（第三方回源服务，绕开本地 DNS 污染）实测：
+
+```
+/                      → 200  text/html
+/wallet                → 200  text/html
+/tools                 → 200  text/html
+/account-abstraction   → 200  text/html
+```
+
+关键响应头：
+
+```
+content-disposition: inline; filename="index.html"
+content-type: text/html; charset=utf-8
+server: Vercel
+x-vercel-cache: HIT
+x-vercel-id: iad1:iad1:iad1::wfs52-...
+```
+
+`filename="index.html"` 是铁证——**服务器返回的就是我们的 SPA 入口，而不是 Vercel 的 404 页**。
+另外页面 `<title>` 是 **/wallet 对应的标题**（不是首页标题），说明客户端路由也确实跑起来了。
+
+静态资源同时验证（担心 `rewrites` 把 `/assets/*` 也吃掉）：
+
+| 路径 | 结果 |
+| --- | --- |
+| `/assets/index-BOgrXpug.css` | 200 `text/css` |
+| `/assets/index-IPvU57ki.js` | 200 `application/javascript` |
+| `/assets/react-DGsfr8pX.js` | 200 `application/javascript` |
+| `/assets/web3-BJkPoLmj.js` | 200 `application/javascript` |
+| `/assets/chart-hi1tlQKB.js` | 200 `application/javascript` |
+| `/assets/does-not-exist-xyz.css`（故意不存在） | 200 `text/html` ← 被 rewrites 回退到 index.html |
+
+最后一行是**预期行为**：资源不存在时回退到 `index.html`，由前端路由决定怎么处理。
+这同时证明了 Vercel 的 `rewrites` 在**文件系统检查之后**才生效——静态资源优先，回退只接管剩下的。
+
+页面截图确认：导航栏（行情/钱包/代币/登录/账户抽象/工具箱）、「尚未连接钱包」空状态、
+右上角 Connect Wallet 按钮全部正常渲染。
+
+> ⚠️ 线上唯一的小瑕疵：右上角显示「未配置 WalletConnect ID」徽章。
+> 因为 Vercel 上没配 `VITE_WALLETCONNECT_PROJECT_ID` 环境变量，
+> 代码回退到占位值（见笔记 018）。要去 Reown Dashboard 申请 projectId，
+> 然后在 Vercel 项目 → Settings → Environment Variables 里补上。
 
 ---
 
