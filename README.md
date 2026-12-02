@@ -38,15 +38,18 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 
 | 环境 | 地址 | 触发方式 |
 | --- | --- | --- |
+| 预览 | `https://qwer-h2ry5jpff-qwer-9def.vercel.app`（每次部署会变） | 推非 `main` 分支 / 开 PR / 手动 dispatch → `preview-deploy.yml` 生成 |
 | 生产 | Vercel 项目 `qwer`，域名以 **Vercel 后台 → Settings → Domains** 为准 | 推 `main` → Vercel GitHub 集成自动部署 |
-| 预览 | `*.vercel.app` | 推非 `main` 分支 / 开 PR → `preview-deploy.yml` 生成 |
 
 > ⚠️ **别想当然地认为生产域名就是 `<项目名>.vercel.app`**：Vercel 的项目名全局唯一，
 > `qwer` 这种常见名字很可能已被占用，Vercel 会自动分配带后缀的真实域名
-> （形如 `qwer-<hash>.vercel.app`）。**以后台 Domains 页列出的为准**，
+> （形如 `qwer-<hash>-qwer-<hash>.vercel.app`）。**以后台 Domains 页列出的为准**，
 > 否则会出现「部署成功但访问 404 NOT_FOUND」。
 >
-> 预览部署需要先配好三个 GitHub Secret（`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`），
+> 如果访问时跳转到 `vercel.com/sso-api`，是 Vercel 的 **Deployment Protection** 开着，
+> 去项目 Settings → Deployment Protection 关掉即可。
+>
+> 预览部署的三个 Secret（`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`）已配置，
 > 完整步骤见 [笔记 024](./docs/course/024-preview-deploy-vercel-github-actions.md)。
 
 ---

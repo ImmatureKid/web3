@@ -107,7 +107,34 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，所以这个「
 | workflow | run id | 结果 | 说明 |
 | --- | --- | --- | --- |
 | CI | 46826064660 | ✅ success | 分支上五道闸门同样全绿 |
-| Preview Deploy | 46826064615 | ❌ failure（exit 2） | **仅第 7 步「部署预览」失败**，前 6 步全绿 |
+| Preview Deploy | 46826064615 | ❌ failure（exit 2） | **仅第 7 步「部署预览」失败**，前 6 步全绿（当时还没配凭证） |
+| Preview Deploy（配好凭证后重跑） | 46835448285 | ✅ **success** | 八个 step 全绿，第 7 步 `vercel deploy --prebuilt` 成功 |
+
+配好凭证后的关键日志：
+
+```
+> Downloading `preview` environment variables for qwer
+> Downloading project settings
+Build Completed in .vercel/output [32s]
+```
+
+拿预览地址的方式（不依赖 admin 权限的正规姿势）：
+
+```bash
+# 1. 触发（workflow_dispatch，不需要真的推代码）
+curl -X POST -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary '{"ref":"preview/smoke-test"}' \
+  https://api.github.com/repos/ImmatureKid/web3/actions/workflows/preview-deploy.yml/dispatches
+
+# 2. 等 run 跑完，拿 job id，再下日志（owner token 有权限，匿名 403）
+curl -H "Authorization: Bearer $TOKEN" \
+  https://api.github.com/repos/ImmatureKid/web3/actions/jobs/$JOB_ID/logs -o log.txt
+
+# 3. 从日志里 grep 地址
+grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' log.txt | tail -1
+```
+
 
 Preview Deploy 的步骤级结果：
 
@@ -288,6 +315,33 @@ Vercel 的 404 页正文是 `This page doesn't exist / It may have been moved, r
 
 > 教训：**部署成功 ≠ 域名正确**。每次部署完都应该访问一次真实域名确认拿到 200，
 > 而不是看到「Deployed to Production」就收工。
+
+### 9. 部署成功但访问被 302 到 `vercel.com/sso-api`——Deployment Protection
+
+预览部署跑通之后（GitHub Actions 八个 step 全 success），从干净网络访问拿到的预览地址：
+
+```
+HTTP/1.1 302 Found
+Location: https://vercel.com/sso-api?url=https%3A%2F%2Fxxx.vercel.app%2F&nonce=...
+X-Robots-Tag: noindex
+Server: Vercel
+```
+
+**根因**：Vercel 的 **Deployment Protection（部署保护）** 开着。它会给未认证的请求回 302，把人送去 Vercel 登录页（`sso-api`）。第三方回源服务、爬虫、`curl`、以及**没登录 Vercel 的浏览器**都会撞上这个墙。
+
+识别特征：
+
+| 现象 | 判断 |
+| --- | --- |
+| 302 → `vercel.com/sso-api` + `X-Robots-Tag: noindex` | Deployment Protection，不是你的应用在重定向 |
+| 换成任意子路由（`/wallet`、`/tools`）也是同样的 302 | 说明是**全站拦截**，与 SPA 回退无关 |
+| 登录 Vercel 后在浏览器里能正常打开 | 进一步坐实是保护而非故障 |
+
+**解法**：Vercel 项目 → **Settings → Deployment Protection** → 选 **Disabled**（或只对特定账号开放）。
+Hobby 免费版也能改；改完立刻生效，不用重新部署。
+
+> 排查顺序记住这条：**先看响应码和 `Location` 头，再谈应用逻辑**。
+> 302/404 都可能是「平台层面的拦截」，与应用代码无关。
 
 ---
 
