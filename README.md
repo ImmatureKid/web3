@@ -27,12 +27,23 @@ pnpm preview      # 预览生产产物
 pnpm typecheck    # 全仓类型检查
 pnpm lint         # ESLint 9
 pnpm test         # Vitest 单元测试
-pnpm verify       # typecheck + lint + test + build 四道闸门
+pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 ```
 
 > Node.js 要求 >= 20.19（Vite 6 依赖），见 `.nvmrc`。
 >
 > 环境变量现在放在 **`apps/web3-dapp/.env`**（monorepo 下应用包有自己的工作目录）。
+
+### 线上地址
+
+| 环境 | 地址 | 触发方式 |
+| --- | --- | --- |
+| 生产 | <https://qwer.vercel.app> | 推 `main` → Vercel GitHub 集成自动部署 |
+| 预览 | `*.vercel.app` | 推非 `main` 分支 / 开 PR → `preview-deploy.yml` 生成 |
+
+> 生产域名跟随 Vercel 项目名（当前 `qwer`）。改了项目名后域名会变，记得同步本表。
+> 预览部署需要先配好三个 GitHub Secret（`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`），
+> 完整步骤见 [笔记 024](./docs/course/024-preview-deploy-vercel-github-actions.md)。
 
 ---
 
@@ -163,6 +174,7 @@ import { Button, Chip, Panel, Tnum } from '@web3/ui'
 | 单元测试 | Vitest 3（core 用 node 环境，ui/app 用 jsdom） | `pnpm test` |
 | 类型检查 | 每个包独立 `tsc --noEmit`，turbo 编排 | `pnpm typecheck` |
 | 持续集成 | GitHub Actions（`ci.yml`） | push / PR 自动触发 |
+| 生产部署 | Vercel（GitHub 集成 + 仓库根 `vercel.json`） | 推 `main` 自动部署 |
 | 预览部署 | GitHub Actions + Vercel（`preview-deploy.yml`） | PR / 非 main 分支自动触发 |
 
 CI 流水线固定五道闸门：`check:deps → typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。

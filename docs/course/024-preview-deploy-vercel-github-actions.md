@@ -97,6 +97,8 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，所以这个「
 | CI 五道闸门 | ✅ 依赖声明检查 / 类型检查 / ESLint / 单测 / 构建 全绿 |
 | Vercel API 连通性 | ❌ `api.vercel.com:443` 不通 → 本机部署走不通 |
 | GitHub Actions 触发链路 | ✅ 推 `preview/smoke-test` 分支，CI 与 Preview Deploy 两个 workflow 同时被触发 |
+| **Vercel 生产部署** | ✅ `Deployed to Production`（项目 `qwer`，1 分钟完成，站点正常渲染 K 线 / 订单簿 / 行情卡片） |
+| 本机命令行访问线上站点 | ⚠️ 被本地 DNS 污染（`vercel.app` 被解析到 Meta/Dropbox 的 IP），浏览器不受影响 |
 
 ### 真实触发实测（缺凭证状态）
 
@@ -221,6 +223,39 @@ workflow 里在部署前加了一步：
 ### 6. 别把 `npx vercel` 写成 `vercel`
 
 workflow 里用 `npx vercel` 而不是全局 `vercel`——runner 是干净环境，没有全局包。`npx` 会自动下载最新版的 CLI。
+
+### 7. 本地 DNS 可能把 `vercel.app` 解析到不相干的 IP（DNS 污染）
+
+本机验证线上站点时踩到的：Vercel 部署**已经成功**（浏览器能正常打开），但命令行 `curl https://xxx.vercel.app` 一律返回 `HTTP 000`（连接失败）。
+
+原因不是站点挂了，是**本地 DNS 解析结果被污染**：
+
+```powershell
+nslookup qwer.vercel.app
+# 名称:    qwer.vercel.app
+# Addresses:  2a03:2880:f12a:83:face:b00c:0:25de   ← 这是 Facebook/Meta 的 IPv6 段
+#           162.125.32.12                            ← 这是 Dropbox 的 IP 段
+```
+
+`face:b00c` 这个十六进制后缀是 Meta 的标志性 IPv6 段，跟 Vercel 毫无关系。Vercel 的真实 Anycast 地址在 `76.76.21.21` 附近。
+
+识别方法（看到这些就断定是污染）：
+
+| 现象 | 判断 |
+| --- | --- |
+| 解析到 `2a03:2880:f12a:83:face:b00c:*` | Meta 段 → 被污染 |
+| 解析到 `162.125.32.*` | Dropbox 段 → 被污染 |
+| 浏览器能开、命令行 curl 不通 | 典型的「DNS 分流」：浏览器走 DoH，命令行走系统 DNS |
+| 公共 DNS（`nslookup x 8.8.8.8`）超时 | UDP 53 出站被限，无法用公共 DNS 绕 |
+
+解法（任选）：
+
+- 换网络（手机热点 / 换 DNS 服务器）
+- 浏览器改用 DoH（Chrome 的 "Secure DNS"）——这也是为什么浏览器能正常打开
+- 命令行强制指定真实 IP：`curl --resolve xxx.vercel.app:443:76.76.21.21 https://xxx.vercel.app`
+  （本机实测仍失败，说明该 IP 段本身也被出口网络阻断了）
+
+**结论**：本机连不上 Vercel 不代表部署失败。判断部署是否成功，看 **Vercel 后台的 Deployment 状态 + 浏览器能不能打开**。
 
 ---
 
