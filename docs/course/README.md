@@ -50,6 +50,7 @@
 | 024 | [怎么测试部署一个——预览环境（Vercel + GitHub Actions）完整走通](./024-preview-deploy-vercel-github-actions.md) | `vercel.json`、`.github/workflows/preview-deploy.yml` | 中等 |
 | 025 | [登录报错 `WagmiProviderNotFoundError`——monorepo 双实例让 React Context 分裂了](./025-pnpm-dual-instance-react-context-split.md) | `packages/web3-core/package.json`、`vite.config.ts`、`scripts/check-deps.mjs` | 较难 |
 | 026 | [推 main 就自动部署——Vercel Git 集成打通，以及「国内连不上 vercel.app」到底怎么回事](./026-vercel-git-integration-and-cn-access.md) | `vercel.json`、`.github/workflows/ci.yml`、`apps/web3-dapp/package.json` | 中等 |
+| 027 | [国内可直连的静态托管怎么选——EdgeOne 401 实测与 GitHub Pages 子路径部署](./027-cn-accessible-static-hosting-and-github-pages.md) | `vite.config.ts`、`main.tsx`、`.github/workflows/deploy-github-pages.yml` | 较难 |
 
 ---
 
@@ -197,4 +198,11 @@
 - **Vercel 域名规律 `<project>-<team-slug>.vercel.app`，项目名被占用时会分配带后缀的真域名（026 已展开）**
 - **`vercel.json` 与 Dashboard 构建配置的优先级关系（Dashboard 会覆盖）（026 已展开）**
 - **Vercel `deployment_status` 开关关着时，commit status 仍会有 Vercel context（026 已展开）**
-- **境内访问境外静态站的免备案方案：自定义域名 / EdgeOne Pages / 国内 CDN 的取舍**
+- **境内访问境外静态站的免备案方案：自定义域名 / EdgeOne Pages / 国内 CDN 的取舍（027 已展开）**
+- **EdgeOne Pages 自带域名在境内返回 401 的官方口径（027 已展开）**
+- **GitHub Pages 挂仓库子路径时，`base` 与 `basename` 必须同步改（027 已展开）**
+- **GitHub Pages 无重写规则，用 `404.html` 兼顶 SPA 深链（027 已展开）**
+- **GitHub Actions 的 `GITHUB_TOKEN` 不会自动注入 `run:` 步骤（027 已展开）**
+- **GitHub Pages 要求源分支（`gh-pages`）先于站点存在（027 已展开）**
+- **EdgeOne CLI 的真实包名与命令树：`edgeone`（非 `edgeone-cli`）、`makers deploy`**
+- **`edgeone login --site china --local` 把凭据写进工作区，需进 `.gitignore`**

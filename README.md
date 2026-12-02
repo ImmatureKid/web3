@@ -8,10 +8,12 @@
 [![wagmi](https://img.shields.io/badge/wagmi-2-CC6EF5?logo=ethereum&logoColor=white)](https://wagmi.sh/)
 [![RainbowKit](https://img.shields.io/badge/RainbowKit-2-E4405F?logo=rainbowkit&logoColor=white)](https://www.rainbowkit.com/)
 [![Vercel](https://img.shields.io/badge/deploy-Vercel-000?logo=vercel&logoColor=white)](https://qwer-qwer-9def.vercel.app)
+[![GitHub Pages](https://img.shields.io/badge/online-GitHub%20Pages-159957?logo=github&logoColor=white)](https://immaturekid.github.io/web3/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 
-> 🔗 **在线体验**：<https://qwer-qwer-9def.vercel.app>
-> （国内网络访问 `*.vercel.app` 可能受限，部署本身与网络无关，见[笔记 026](./docs/course/026-vercel-git-integration-and-cn-access.md)）
+> 🔗 **在线体验**：<https://immaturekid.github.io/web3/> —— **国内网络直连，不用翻墙**
+>
+> 🔗 **Vercel 镜像**：<https://qwer-qwer-9def.vercel.app> —— 同一份代码，走 GitHub 集成自动发布
 
 一个开箱即用的 **Web3 前端工程脚手架**：内置 K 线行情图表、钱包连接、多链余额与常用链上工具演示。
 
@@ -89,15 +91,25 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 
 | 环境 | 地址 | 触发方式 |
 | --- | --- | --- |
+| **国内直连（推荐）** | `https://immaturekid.github.io/web3/` | 推 `main` → `deploy-github-pages.yml` → 构建后推 `gh-pages` 分支 → GitHub Pages 自动发布 |
 | 预览 | `https://qwer-5253bi3sq-qwer-9def.vercel.app`（每次部署都会变，最新地址看 Actions 日志） | 推非 `main` 分支 / 开 PR / 手动 dispatch → `preview-deploy.yml` 生成 |
-| 生产 | `https://qwer-qwer-9def.vercel.app` | 推 `main` → Vercel GitHub 集成自动部署（已装 Vercel GitHub App，已授权 `ImmatureKid/web3`） |
-| 国内直连 | EdgeOne Pages（腾讯云，部署后拿到固定项目域名） | 推 `main` → `deploy-edgeone.yml` → `edgeone makers deploy` |
+| 生产（Vercel） | `https://qwer-qwer-9def.vercel.app` | 推 `main` → Vercel GitHub 集成自动部署（已装 Vercel GitHub App，已授权 `ImmatureKid/web3`） |
+| 境外（EdgeOne） | `https://web3-dapp-ma5352g7.edgeone.dev` | 手动 dispatch → `deploy-edgeone.yml`（**境内返回 401**，见下方说明） |
 
-> ⚠️ **国内网络访问 `*.vercel.app` 会被干扰**（DNS 污染 / SNI 阻断）。
-> 部署本身没问题（CI 和 Vercel 都在境外服务器上跑），但国内浏览器打不开。
-> **本项目同时部署到腾讯云 EdgeOne Pages**（免备案、国内可直连），
-> 操作手册见 [`docs/deploy-edgeone.md`](./docs/deploy-edgeone.md)，
-> 原理见 [笔记 026](./docs/course/026-vercel-git-integration-and-cn-access.md)。
+> ⚠️ **平台能不能用，不看「免费不免费」，看目标网络能不能连。**
+> 本机实测（国内网络、不走代理）：
+>
+> | 平台自带域名 | 结果 |
+> | --- | --- |
+> | `github.io`（GitHub Pages） | **200 ✅** 0.5~2.3s |
+> | `netlify.app`（Netlify） | **200 ✅** 2.6s |
+> | `vercel.app`（Vercel） | 000 ❌ 20s 超时（DNS 污染 / SNI 阻断） |
+> | `edgeone.dev`（EdgeOne Pages） | 401 ❌ 官方合规拦截，**非中国大陆网络才可访问** |
+>
+> 所以「让国内读者能打开」的答案是 **GitHub Pages**。
+> EdgeOne 部署本身是成功的（境外访问 200），但官方错误码文档写明
+> 「中国大陆网络环境将返回 401」，除非绑定**已备案**的自定义域名。
+> 详见 [笔记 027](./docs/course/027-cn-accessible-static-hosting-and-github-pages.md)。
 
 > ⚠️ **别想当然地认为生产域名就是 `<项目名>.vercel.app`**：Vercel 的项目名全局唯一，
 > `qwer` 这种常见名字很可能已被占用，Vercel 会自动分配带后缀的真实域名
@@ -161,13 +173,15 @@ web3/
 │
 ├── .github/workflows/
 │   ├── ci.yml                    # check:deps + typecheck + lint + test + build
-│   └── preview-deploy.yml        # Vercel 预览部署（PR / 非 main 分支）
+│   ├── preview-deploy.yml        # Vercel 预览部署（PR / 非 main 分支）
+│   ├── deploy-github-pages.yml   # GitHub Pages 部署（国内可直连的固定地址）
+│   └── deploy-edgeone.yml        # EdgeOne Pages 部署（手动触发；境内 401）
 │
 ├── docs/
 │   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
 │   └── course/                 # 学习笔记（问题 → 解答 → 原理）
 │       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-│       └── 001-react-strict-mode.md … 026-vercel-git-integration-and-cn-access.md
+│       └── 001-react-strict-mode.md … 027-cn-accessible-static-hosting-and-github-pages.md
 │
 ├── scripts/
 │   └── check-deps.mjs           # 依赖声明自检 + 单例包未分裂（防「本地绿、CI 红」）
@@ -244,6 +258,7 @@ import { Button, Chip, Panel, Tnum } from '@web3/ui'
 | 持续集成 | GitHub Actions（`ci.yml`） | push / PR 自动触发 |
 | 生产部署 | Vercel（GitHub 集成 + 仓库根 `vercel.json`） | 推 `main` 自动部署 |
 | 预览部署 | GitHub Actions + Vercel（`preview-deploy.yml`） | PR / 非 main 分支自动触发 |
+| 国内直连部署 | GitHub Actions + GitHub Pages（`deploy-github-pages.yml`：子路径 base + `404.html` 回退） | 推 `main` 自动发布 |
 
 CI 流水线固定五道闸门：`check:deps → typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。
 
