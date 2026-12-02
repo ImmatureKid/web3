@@ -39,7 +39,12 @@ pnpm verify       # check:deps + typecheck + lint + test + build 五道闸门
 | 环境 | 地址 | 触发方式 |
 | --- | --- | --- |
 | 预览 | `https://qwer-5253bi3sq-qwer-9def.vercel.app`（每次部署都会变，最新地址看 Actions 日志） | 推非 `main` 分支 / 开 PR / 手动 dispatch → `preview-deploy.yml` 生成 |
-| 生产 | Vercel 项目 `qwer`，域名以 **Vercel 后台 → Settings → Domains** 为准 | 推 `main` → Vercel GitHub 集成自动部署 |
+| 生产 | `https://qwer-qwer-9def.vercel.app` | 推 `main` → Vercel GitHub 集成自动部署（已装 Vercel GitHub App，已授权 `ImmatureKid/web3`） |
+
+> ⚠️ **国内网络访问 `*.vercel.app` 会被干扰**（DNS 污染 / SNI 阻断）。
+> 部署本身没问题（CI 和 Vercel 都在境外服务器上跑），
+> 但你自己在国内浏览器打不开生产地址。
+> 解决方案见 `docs/course/026-vercel-git-integration-and-cn-access.md`。
 
 > ⚠️ **别想当然地认为生产域名就是 `<项目名>.vercel.app`**：Vercel 的项目名全局唯一，
 > `qwer` 这种常见名字很可能已被占用，Vercel 会自动分配带后缀的真实域名
@@ -109,7 +114,7 @@ web3/
 │   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
 │   └── course/                 # 学习笔记（问题 → 解答 → 原理）
 │       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-│       └── 001-react-strict-mode.md … 025-pnpm-dual-instance-react-context-split.md
+│       └── 001-react-strict-mode.md … 026-vercel-git-integration-and-cn-access.md
 │
 ├── scripts/
 │   └── check-deps.mjs           # 依赖声明自检 + 单例包未分裂（防「本地绿、CI 红」）

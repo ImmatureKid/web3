@@ -49,6 +49,7 @@
 | 023 | [CI 挂了但本地是绿的——「未声明依赖」怎么查、怎么根治](./023-ci-undeclared-dependency-troubleshooting.md) | `packages/web3-core/tsconfig.json`、`apps/web3-dapp/package.json`、`scripts/check-deps.mjs` | 较难 |
 | 024 | [怎么测试部署一个——预览环境（Vercel + GitHub Actions）完整走通](./024-preview-deploy-vercel-github-actions.md) | `vercel.json`、`.github/workflows/preview-deploy.yml` | 中等 |
 | 025 | [登录报错 `WagmiProviderNotFoundError`——monorepo 双实例让 React Context 分裂了](./025-pnpm-dual-instance-react-context-split.md) | `packages/web3-core/package.json`、`vite.config.ts`、`scripts/check-deps.mjs` | 较难 |
+| 026 | [推 main 就自动部署——Vercel Git 集成打通，以及「国内连不上 vercel.app」到底怎么回事](./026-vercel-git-integration-and-cn-access.md) | `vercel.json`、`.github/workflows/ci.yml`、`apps/web3-dapp/package.json` | 中等 |
 
 ---
 
@@ -191,3 +192,9 @@
 - SPA fallback 与 Vercel `rewrites` 的生效时机（文件系统检查之后）
 - Vercel `api.vercel.com` 不通时，改走 GitHub Actions 部署
 - 预览部署的三个凭证：`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`
+- **Vercel GitHub App 的「授权」与「连仓库」是两件事（026 已展开）**
+- **国内网络访问 `*.vercel.app` 被干扰的三种手段：DNS 污染 / SNI 阻断 / IP 段限速（026 已展开）**
+- **Vercel 域名规律 `<project>-<team-slug>.vercel.app`，项目名被占用时会分配带后缀的真域名（026 已展开）**
+- **`vercel.json` 与 Dashboard 构建配置的优先级关系（Dashboard 会覆盖）（026 已展开）**
+- **Vercel `deployment_status` 开关关着时，commit status 仍会有 Vercel context（026 已展开）**
+- **境内访问境外静态站的免备案方案：自定义域名 / EdgeOne Pages / 国内 CDN 的取舍**
