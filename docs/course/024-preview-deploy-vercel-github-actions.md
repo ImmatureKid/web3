@@ -240,6 +240,15 @@ workflow 里用 `npx vercel` 而不是全局 `vercel`——runner 是干净环�
 
 ### 第一步：Vercel 后台建项目（浏览器里做）
 
+0. **首次登录会看到 `Social Account is not yet connected to any Vercel user. Sign up?`——这是正常的，点 `Sign up` 即可。**
+
+   它的意思是：Vercel 发现你当前登录的这个 GitHub 账号还没关联任何 Vercel 用户，询问你是要顺便注册一个。
+   点 `Sign up` 会用这个 GitHub 账号直接创建 Vercel 账号（免费 Hobby 版，个人项目完全够用）。
+
+   > ⚠️ **但先确认一件事**：如果你以前用**别的邮箱**注册过 Vercel，就该点 `Log in` 而不是 `Sign up`，
+   > 否则会得到两个 Vercel 账号、两个 Team ID，凭证很容易填错。Vercel 会用 GitHub 账号的邮箱去匹配已有账号，
+   > 邮箱一致就会直接认领原账号。注册后建议把邮箱验证掉（未验证的账号建项目会受限）。
+
 1. 打开 https://vercel.com → 用 GitHub 账号登录
 2. 点 **Add New...** → **Project** → **Import** 你的 `ImmatureKid/web3` 仓库
 3. Framework Preset 选 **Vite**
