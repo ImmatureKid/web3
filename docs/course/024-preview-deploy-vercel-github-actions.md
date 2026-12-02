@@ -96,6 +96,37 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，所以这个「
 | 静态资源不被误伤 | ✅ `/assets/index-*.css` → 200 `text/css` len=48501 |
 | CI 五道闸门 | ✅ 依赖声明检查 / 类型检查 / ESLint / 单测 / 构建 全绿 |
 | Vercel API 连通性 | ❌ `api.vercel.com:443` 不通 → 本机部署走不通 |
+| GitHub Actions 触发链路 | ✅ 推 `preview/smoke-test` 分支，CI 与 Preview Deploy 两个 workflow 同时被触发 |
+
+### 真实触发实测（缺凭证状态）
+
+推了一个 `preview/smoke-test` 分支，两个 workflow 都被自动触发，实测结果：
+
+| workflow | run id | 结果 | 说明 |
+| --- | --- | --- | --- |
+| CI | 46826064660 | ✅ success | 分支上五道闸门同样全绿 |
+| Preview Deploy | 46826064615 | ❌ failure（exit 2） | **仅第 7 步「部署预览」失败**，前 6 步全绿 |
+
+Preview Deploy 的步骤级结果：
+
+```
+1 Set up job       success
+2 检出代码          success
+3 安装 pnpm         success
+4 安装 Node.js      success
+5 安装依赖          success   ← pnpm install --frozen-lockfile 干净通过
+6 构建校验          success   ← pnpm build 干净通过
+7 部署预览          failure  ← exit 2：vercel CLI 拿不到凭证
+8 回写 PR 评论      skipped
+```
+
+**这个结果本身就是最有价值的验证**：它一次性证明了
+
+1. workflow 的触发条件写对了（非 main 分支 push 会触发）；
+2. 干净环境下 `pnpm install --frozen-lockfile` + `pnpm build` 都通（不需要本地那套 npm 遗留的 `node_modules`）；
+3. 整条链路只剩「Vercel 凭证」这一个外部依赖——配上 3 个 Secret 就能直接出地址。
+
+也就是说：**剩下的不是代码问题，而是账号配置问题**。
 
 本地验证 SPA 路由回退的命令：
 
