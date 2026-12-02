@@ -46,6 +46,8 @@
 | 020 | [SIWE 签名登录是怎么做的？——用一条签名换会话](./020-siwe-sign-in.md) | `LoginPage.tsx`、`siwe.ts`、`useSiweAuth.ts` | 中等 |
 | 021 | [ERC-4337 账户抽象是怎么跑的？——把「签名」和「发交易」拆成两件事](./021-erc4337-account-abstraction.md) | `AaPage.tsx`、`aaBundler.ts`、`aaAccount.ts`、`useAaFlow.ts` | 较难 |
 | 022 | [单体项目要不要拆 monorepo？——组件库 + CI-CD 的完整改造](./022-monorepo-ci-cd-component-library.md) | `packages/ui`、`packages/web3-core`、`.github/workflows/` | 较难 |
+| 023 | [CI 挂了但本地是绿的——「未声明依赖」怎么查、怎么根治](./023-ci-undeclared-dependency-troubleshooting.md) | `packages/web3-core/tsconfig.json`、`apps/web3-dapp/package.json`、`scripts/check-deps.mjs` | 较难 |
+| 024 | [怎么测试部署一个——预览环境（Vercel + GitHub Actions）完整走通](./024-preview-deploy-vercel-github-actions.md) | `vercel.json`、`.github/workflows/preview-deploy.yml` | 中等 |
 
 ---
 
@@ -176,3 +178,13 @@
 - Vercel 预览部署三步（pull / build / deploy --prebuilt）与 monorepo 下 `vercel.json` 的位置
 - 组件库 `sideEffects: ["*.css"]` 声明的作用（避免 CSS 被 tree-shake 掉）
 - `Object.assign` 组合式导出与子组件各自的 props 类型保留
+- TypeScript 裸模块 import 的「向上查找 node_modules」解析机制
+- pnpm 严格隔离 vs npm 扁平提升：为什么本地能过、CI 必挂
+- TS2688（类型引用找不到）vs TS2307（模块找不到）的区别
+- `tsc --traceResolution` 看模块到底解析到了哪个路径
+- GitHub 公开仓库的 check-run annotations 匿名读取（拿 CI 报错不必是 admin）
+- `pnpm --filter <pkg> add <dep>` 与 lockfile 同步
+- GitHub Actions 各 action 版本的 node runtime（用 `action.yml` 的 `using:` 判断）
+- SPA fallback 与 Vercel `rewrites` 的生效时机（文件系统检查之后）
+- Vercel `api.vercel.com` 不通时，改走 GitHub Actions 部署
+- 预览部署的三个凭证：`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`

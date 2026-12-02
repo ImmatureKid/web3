@@ -81,19 +81,22 @@ web3/
 │       └── package.json
 │
 ├── .github/workflows/
-│   ├── ci.yml                    # typecheck + lint + test + build
+│   ├── ci.yml                    # check:deps + typecheck + lint + test + build
 │   └── preview-deploy.yml        # Vercel 预览部署（PR / 非 main 分支）
 │
 ├── docs/
 │   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
 │   └── course/                 # 学习笔记（问题 → 解答 → 原理）
 │       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-│       └── 001-react-strict-mode.md … 022-monorepo-ci-cd-component-library.md
+│       └── 001-react-strict-mode.md … 024-preview-deploy-vercel-github-actions.md
+│
+├── scripts/
+│   └── check-deps.mjs           # 依赖声明自检（防「本地绿、CI 红」）
 │
 ├── pnpm-workspace.yaml        # workspace 包声明 + onlyBuiltDependencies
 ├── turbo.json                 # 任务图（build / typecheck / test / lint / dev）
 ├── eslint.config.js           # ESLint 9 flat config
-├── vercel.json                # Vercel 构建配置（monorepo 下放根目录）
+├── vercel.json                # Vercel 构建配置（monorepo 下放根目录，含 SPA fallback）
 └── package.json               # 根：private + packageManager + 统一脚本
 ```
 
@@ -155,15 +158,23 @@ import { Button, Chip, Panel, Tnum } from '@web3/ui'
 | 能力 | 实现 | 命令 |
 | --- | --- | --- |
 | 任务编排 + 缓存 | Turborepo 2.x（`tasks` + `dependsOn: ["^build"]`） | `pnpm build` |
+| 依赖声明自检 | `scripts/check-deps.mjs`（防止本地绿、CI 红） | `pnpm check:deps` |
 | 代码规范 | ESLint 9 flat config + typescript-eslint + react-hooks | `pnpm lint` |
 | 单元测试 | Vitest 3（core 用 node 环境，ui/app 用 jsdom） | `pnpm test` |
 | 类型检查 | 每个包独立 `tsc --noEmit`，turbo 编排 | `pnpm typecheck` |
 | 持续集成 | GitHub Actions（`ci.yml`） | push / PR 自动触发 |
 | 预览部署 | GitHub Actions + Vercel（`preview-deploy.yml`） | PR / 非 main 分支自动触发 |
 
-CI 流水线固定四道闸门：`typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。
+CI 流水线固定五道闸门：`check:deps → typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。
+
+> **为什么多一道 `check:deps`？** 包内 `import` 了什么，就必须在自己的 `package.json` 里声明什么。
+> 否则本地会靠根 `node_modules` 的偶然提升侥幸编译通过，CI 干净环境（pnpm 严格隔离）必挂。
+> 详见 [笔记 023](docs/course/023-ci-undeclared-dependency-troubleshooting.md)。
 
 预览部署需要在仓库 Settings → Secrets 配三个变量：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`。
+
+**测试部署的最短路径**：推一个非 `main` 分支 → Actions 跑 `Preview Deploy` → 日志里拿 `*.vercel.app` 地址。
+完整步骤见 [笔记 024](docs/course/024-preview-deploy-vercel-github-actions.md)。
 
 ---
 
