@@ -1,0 +1,48 @@
+import { useRecentTrades } from '@/hooks/useMarketData'
+import { formatFixed, formatPrice, formatTime } from '@/lib/format'
+
+/** 最近成交明细 */
+export default function RecentTrades({ symbol }: { symbol: string }) {
+  const { data, isLoading } = useRecentTrades(symbol)
+  const trades = data?.data ?? []
+
+  return (
+    <section className="panel flex h-full flex-col">
+      <header className="panel-header">
+        <span>最新成交</span>
+        <span className="text-[11px] font-normal text-app-muted">
+          {data?.source === 'mock' ? '模拟数据' : '实时'}
+        </span>
+      </header>
+
+      <div className="grid grid-cols-3 px-3 py-1.5 text-[11px] text-app-muted">
+        <span>价格</span>
+        <span className="text-right">数量</span>
+        <span className="text-right">时间</span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {isLoading && trades.length === 0 ? (
+          <div className="space-y-1 px-3">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="skeleton h-4 w-full rounded" />
+            ))}
+          </div>
+        ) : (
+          trades.map((t) => (
+            <div
+              key={t.id}
+              className="grid grid-cols-3 px-3 py-[3px] text-[11px] hover:bg-app-panel-2"
+            >
+              <span className={`tnum ${t.isBuyerMaker ? 'text-app-down' : 'text-app-up'}`}>
+                {formatPrice(t.price)}
+              </span>
+              <span className="tnum text-right text-app-text">{formatFixed(t.amount, 4)}</span>
+              <span className="tnum text-right text-app-muted">{formatTime(t.time)}</span>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+@import '@rainbow-me/rainbowkit/styles.css';
+
+/* ------------------------------------------------------------------
+ * 主题令牌：交易所风格深色主题
+ * ------------------------------------------------------------------ */
+@theme {
+  --color-app-bg: #0b0e11;
+  --color-app-panel: #131722;
+  --color-app-panel-2: #1a1f2c;
+  --color-app-border: #2a2e39;
+  --color-app-text: #d1d4dc;
+  --color-app-muted: #848e9c;
+  --color-app-up: #26a69a;
+  --color-app-down: #ef5350;
+  --color-app-accent: #f0b90b;
+
+  --font-sans:
+    'Inter', 'PingFang SC', 'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-app-border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-app-bg);
+    color: var(--color-app-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 数字等宽对齐，便于行情表格纵向比对 */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a2e39;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3a3f4d;
+  }
+}
+
+@layer components {
+  .panel {
+    background-color: var(--color-app-panel);
+    border: 1px solid var(--color-app-border);
+    border-radius: 10px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-app-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-app-text);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--color-app-border);
+    background-color: var(--color-app-panel-2);
+    color: var(--color-app-text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .btn:hover:not(:disabled) {
+    background-color: #242936;
+    border-color: #3a3f4d;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background-color: var(--color-app-accent);
+    border-color: var(--color-app-accent);
+    color: #0b0e11;
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: #f5c94a;
+    border-color: #f5c94a;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .chip-live {
+    background-color: rgba(38, 166, 154, 0.12);
+    color: var(--color-app-up);
+    border-color: rgba(38, 166, 154, 0.3);
+  }
+  .chip-mock {
+    background-color: rgba(240, 185, 11, 0.12);
+    color: var(--color-app-accent);
+    border-color: rgba(240, 185, 11, 0.3);
+  }
+
+  .field {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: #0f1218;
+    border: 1px solid var(--color-app-border);
+    color: var(--color-app-text);
+    font-size: 13px;
+    outline: none;
+  }
+  .field:focus {
+    border-color: var(--color-app-accent);
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--color-app-muted);
+  }
+}
+
+/* 加载骨架 */
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, #1a1f2c 25%, #232936 50%, #1a1f2c 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}

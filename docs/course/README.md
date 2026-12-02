@@ -1,0 +1,163 @@
+# 学习笔记
+
+这里是本项目的**课程笔记目录**。每解决一个不懂的问题，就在这里新增一篇笔记，记录问题背景、解答思路和最终结论。
+
+> 建议阅读顺序：先读项目总纲 📘 [项目需求文档](../需求文档.md)（含「需求 → 代码」对照表）建立整体认知，再按下方索引顺序阅读笔记。
+
+---
+
+## 约定
+
+| 项目 | 规则 |
+| --- | --- |
+| 目录 | `docs/course/` |
+| 文件命名 | `序号-主题短横线英文名.md`，序号三位补零，主题用英文小写短横线（如 `001-react-strict-mode.md`） |
+| 文件标题 | `# 序号. 中文问题标题` |
+| 序号 | 全局递增，不因主题分类而重置 |
+| 语言 | 正文中文；代码、API 名、报错信息保留原文 |
+
+> 序号的作用是让"提问顺序"和"笔记顺序"一一对应，方便回溯当时的上下文。
+
+---
+
+## 索引
+
+| 序号 | 问题 | 涉及文件 | 难度 |
+| --- | --- | --- | --- |
+| 001 | [React StrictMode 是什么，有什么作用](./001-react-strict-mode.md) | `src/main.tsx` | 基础 |
+| 002 | [WagmiProvider 是什么，有什么作用](./002-wagmi-provider.md) | `src/main.tsx`、`src/config/wagmi.ts` | 基础 |
+| 003 | [wagmi.ts 这个文件干了啥，都是常量吗](./003-wagmi-config-file.md) | `src/config/wagmi.ts` | 中等 |
+| 004 | [getDefaultConfig 这段干了啥](./004-get-default-config.md) | `src/config/wagmi.ts` | 中等 |
+| 005 | [项目里用的是 WagmiProvider，为什么说 RainbowKit](./005-wagmi-vs-rainbowkit.md) | `src/main.tsx`、`src/config/wagmi.ts` | 基础 |
+| 006 | [wagmi 和 RainbowKit 分别干啥，为什么后者依赖前者](./006-wagmi-rainbowkit-plain.md) | 整体概念 | 基础 |
+| 007 | [wagmi 像 Redux 吗？——「状态是现实的镜像」](./007-wagmi-state-management-analogy.md) | 整体概念 | 中等 |
+| 008 | [wagmiConfig 的每个配置从哪来、干什么用](./008-wagmi-config-items.md) | `src/config/wagmi.ts` | 中等 |
+| 009 | [chains 配置是干啥用的（通俗版）](./009-chains-config-role.md) | `src/config/wagmi.ts` | 基础 |
+| 010 | [「连接钱包」由哪些属性决定](./010-connect-wallet-attributes.md) | `wagmi.ts`、`WalletButton.tsx`、`main.tsx` | 中等 |
+| 011 | [withRpc 是干啥的，为什么加了 default 和 public](./011-with-rpc-and-rpc-urls.md) | `src/config/wagmi.ts` | 中等 |
+| 012 | [rpcUrls 就是链吗？——链的身份是 chainId](./012-rpc-urls-vs-chain.md) | `src/config/wagmi.ts` | 基础 |
+| 013 | [rpcUrls 什么时候会用到、干什么用](./013-rpc-urls-usage.md) | `WalletPage.tsx`、`ChainSelector.tsx` | 中等 |
+| 014 | [连接钱包：用户要填什么、完整逻辑、能否同时连多个](./014-connect-wallet-flow-and-multi-wallet.md) | `WalletButton.tsx`、`WalletPage.tsx`、`wagmi.ts` | 中等 |
+| 015 | [K 线周期切换（tab）执行了啥代码、分别有啥作用](./015-kline-timeframe-switch.md) | `TimeframeSelector.tsx`、`useKlines.ts`、`useLiveKline.ts`、`mock.ts` | 中等 |
+| 016 | [ethers 和 viem 有什么区别、作用一样吗](./016-ethers-vs-viem.md) | `ToolsPage.tsx`、`wagmi.ts` | 中等 |
+| 017 | [在钱包列表里加入 OKX（欧意）和币安（Binance）](./017-add-okx-binance-wallets.md) | `wagmi.ts` | 中等 |
+| 018 | [WalletConnect 的 projectId 是随便配置的吗](./018-walletconnect-projectid.md) | `wagmi.ts`、`.env.example` | 中等 |
+| 019 | [ERC-20 合约交互：读、写、事件三条链路怎么走](./019-erc20-contract-interaction.md) | `TokenPage.tsx`、`useToken.ts`、`tokens.ts` | 中等 |
+| 020 | [SIWE 签名登录是怎么做的？——用一条签名换会话](./020-siwe-sign-in.md) | `LoginPage.tsx`、`siwe.ts`、`useSiweAuth.ts` | 中等 |
+| 021 | [ERC-4337 账户抽象是怎么跑的？——把「签名」和「发交易」拆成两件事](./021-erc4337-account-abstraction.md) | `AaPage.tsx`、`aaBundler.ts`、`aaAccount.ts`、`useAaFlow.ts` | 较难 |
+
+---
+
+## 笔记模板
+
+新增笔记时按此结构组织：
+
+```markdown
+# 序号. 问题标题
+
+> **一句话结论**：先给答案，再展开。
+
+## 问题背景
+- 提问位置：文件路径 + 行号
+- 原始疑问：
+- 涉及代码：
+
+## 原理
+（为什么是这样，底层机制是什么）
+
+## 在本项目中的表现
+（结合真实代码说明）
+
+## 注意事项 / 坑
+
+## 小结
+```
+
+---
+
+## 待补充的主题线索
+
+以下是在搭建与验证过程中出现、但尚未展开的主题，后续提问时可直接引用编号续写：
+
+- `useEffect` 的依赖数组与执行时机（清理函数、闭包陷阱）
+- React Context 与 Provider 嵌套顺序（为什么 RainbowKitProvider 必须在 WagmiProvider 内）
+- wagmi hooks 的内部实现（`useSyncExternalStore` 订阅钱包状态）
+- React Query 的 `placeholderData` 与 `staleTime` 区别
+- WebSocket 连接的建立、重连与降级策略
+- zustand `persist` 中间件的持久化机制
+- Tailwind CSS v4 的 `@theme` 与 `@layer` 指令
+- Vite 的 `manualChunks` 分包与生产构建优化
+- viem 与 ethers 在 ABI 编解码上的差异
+- wagmi 的 `useBalance` 缓存策略与多链并发请求
+- TypeScript 的 `satisfies` vs 类型注解 `: T`（003 已详细展开）
+- `import.meta.env` 的构建期替换机制与 Vite 变量暴露规则
+- 配置模块的组织套路（`constants.ts` 与 `wagmi.ts` 对照）
+- RainbowKit 的「钱包工厂函数 → 钱包描述 → connector」三层结构
+- wagmi `createConfig` 的完整参数（connectors / chains / transports / ssr / multiInjectedProviderDiscovery）
+- viem / wagmi / RainbowKit 三层职责划分（005 已展开）
+- RainbowKit 的 `ConnectButton` props 与 wagmi 状态的配合
+- `useSyncExternalStore` 与 React 外部状态订阅
+- zustand `persist` 与 wagmi 内部 `persist` 的差异
+- 「受控状态」vs「自有状态」的判据（外部事实 vs UI 偏好）
+- EIP-6963 多钱包发现协议（`multiInjectedProviderDiscovery`）
+- wagmi `storage` 的 localStorage key（`wagmi.store`）与序列化格式
+- `chainId` 是 number、`chain.id` 才是链的唯一标识
+- `ChainNotConfiguredError` 的触发路径（链不在 `chains` 白名单）
+- RainbowKit `ConnectButton` 的 4 个 props 与 `ResponsiveValue` 断点（768px）
+- EIP-6963 发现的钱包如何合并进 `useWalletConnectors`
+- RainbowKit 连接时自动切链的优先级链
+- OKX / 币安等特定钱包的 connector 选择逻辑（注入式 vs WalletConnect 双模）
+- viem 的 `rpcUrls` 结构：`default` 与 `public` 的历史由来（011 已展开）
+- viem `fallback` transport 与多节点自动故障转移
+- viem `batch` 批处理机制与 RPC 限流的关系
+- `createAlchemyTransport` / `createPublicClient` / `createWalletClient` 的区别
+- viem `createConfig` 的 `client` 自定义选项
+- `chainId` 与 `eth_chainId` RPC 方法的对应关系
+- 一个 RPC 服务多条链时（多链节点）的 chainId 区分
+- viem `blockExplorers` 与 `rpcUrls` 的职责区分
+- 「读链上数据」vs「让钱包操作」两类操作的分野
+- EIP-3326 `wallet_switchEthereumChain` 与 `eth_chainId` 的钱包专有方法
+- viem `batch.multicall` 与 Multicall3 合约（单链内聚合，跨链无效）
+- React Query 的 `queryKey` 含 `chainId` → 切链自动重新请求
+- wagmi `connections` Map 与 `current` 的关系，`useConnections()` 多连接用法
+- `ConnectButton.Custom` 自定义连接按钮与多地址下拉
+- `eth_requestAccounts` vs `wallet_requestPermissions` 的区别
+- React Query `placeholderData`（函数形式）vs `keepPreviousData` 的差异
+- Binance WS K 线流按周期分流（`@kline_1m` / `@kline_5m` 是不同连接）
+- lightweight-charts `setData()` 全量 vs `update()` 增量、`fitContent()` 的必要性
+- ethers（面向对象）vs viem（函数式 + 分层）的设计差异，wagmi/RainbowKit 为何只认 viem
+- ethers v5 → v6 破坏性升级：`string` → `bigint` 数值类型
+- viem `.read` / `.write` 命名空间如何在类型层面区分读写
+- RainbowKit `wallets` 默认列表只有 5 个（safe/rainbow/base3/metaMask/walletConnect），不含 OKX/币安
+- OKX / 币安 是「注入优先、WalletConnect 兜底」的双模钱包（`hasInjectedProvider` → `shouldUseWalletConnect`）
+- `WalletList.wallets` 存的是工厂**函数**而非调用结果，注入检测延后到运行时
+- WalletConnect projectId 是服务端签发凭据，参与 CACAO 签名校验，无效值返回 403
+- Reown Dashboard（`dashboard.reown.com`）已取代旧的 `cloud.walletconnect.com`
+- `hasRealProjectId` 只判空不判格式，填错字符串比不填更糟
+- ERC-20 的 `approve` / `allowance` / `transferFrom` 三件套关系，以及「无限授权」的安全权衡
+- `eth_call` vs `eth_sendTransaction`：`revert` 在两种调用下的报错方式差异
+- viem `watchContractEvent` 在 http transport 下退化为轮询（源码 `shouldPoll()` 实测）
+- `eth_subscribe`（推送）与 `eth_getLogs`（回溯）为什么必须配合使用
+- wagmi `useWaitForTransactionReceipt` 的轮询机制与 `pollingInterval`
+- 链上数量用 `bigint` 的原因，以及 `formatUnits` / `parseUnits` 的精度边界
+- 多链同地址不同合约：所有链上读都必须带 `chainId`
+- 交易 nonce 与并发写操作：连续发两笔交易时的排队与替换
+- ERC-4337 账户抽象：UserOperation / EntryPoint / Bundler / Paymaster 的职责划分
+- SIWE（EIP-4361）四步流程与 nonce / domain / uri / chainId 各自的安全职责
+- EIP-191 `personal_sign` 的消息前缀，与 EIP-712 `eth_signTypedData` 的区别
+- `siwe` 库的 ABNF 解析约束：nonce 只能字母数字、地址必须 EIP-55 checksum
+- EIP-1271：智能合约钱包（Safe）的签名验签方式，viem `verifyMessage` 不支持
+- 「连接钱包」与「签名登录」的信任边界差异
+- 会话 token 存 localStorage 的 XSS 风险 vs httpOnly Cookie
+- wagmi `useSignMessage` 的 `signMessageAsync` 与拒签错误（UserRejectedRequestError）
+- viem `getAddress` 的 EIP-55 checksum 规范化作用
+- ERC-4337 的 `paymasterAndData` 为什么不是 `abi.encode(address, bytes)`（021 已展开）
+- ERC-4337 counterfactual 地址的 CREATE2 推导，与 owner 无关的原因
+- ERC-4337 UserOperation 11 个字段与 v0.6 / v0.7 的格式差异（`initCode` 拆成 `factory` + `factoryData`）
+- `EntryPoint.getNonce` 与账户级 nonce（192 位 key）的语义
+- Bundler 的「攒批打包」策略与 `handleOps` 的多操作原子性
+- Paymaster 的 `deposit` / `addStake` / `unlockStake` 资金模型
+- ERC-4337 v0.7 的 `UserOperationV07` 与 EntryPoint 0.7 的差别
+- viem `bundlerActions` / `paymasterActions` 的方法清单与参数形状
+- `toSmartAccount`（viem）封装与本项目手写编码层的取舍
+- 智能账户钱包（Safe）与 ERC-4337 账户的关系
