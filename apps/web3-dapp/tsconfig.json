@@ -1,0 +1,15 @@
+{
+  "extends": "../../packages/tsconfig/base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@web3/core": ["../../packages/web3-core/src/index.ts"],
+      "@web3/core/*": ["../../packages/web3-core/src/*"],
+      "@web3/ui": ["../../packages/ui/src/index.ts"]
+    },
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "vite.config.ts"]
+}

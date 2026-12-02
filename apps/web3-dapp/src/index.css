@@ -1,0 +1,22 @@
+/*
+ * 应用样式入口。
+ *
+ * 绝大部分样式已下沉到 @web3/ui（设计令牌 + 组件类），
+ * 这里只做两件事：
+ * 1. 引入组件库样式（它自带 Tailwind 基础层与 @theme 令牌）
+ * 2. 声明 Tailwind 的扫描源
+ *
+ * @source 是 Tailwind v4 跨包 monorepo 的关键：
+ * 自动内容检测以「启动命令的工作目录」为基准，monorepo 里子包启动时
+ * 只能扫到自己那棵子树，扫不到 packages/ui/src 里用到的 utility class，
+ * 结果就是组件库里写了 className 但产物里没有对应样式（样式静默丢失）。
+ * 所以这里显式把两个源码目录都登记成扫描源。
+ */
+
+@import '@web3/ui/styles.css';
+@import '@rainbow-me/rainbowkit/styles.css';
+
+/* app 自身源码 */
+@source './';
+/* 组件库源码（相对本文件：apps/web3-dapp/src → 仓库根） */
+@source '../../../packages/ui/src';

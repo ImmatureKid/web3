@@ -1,0 +1,4 @@
+
+> @web3/ui@0.2.0 typecheck D:\web3\packages\ui
+> tsc --noEmit
+

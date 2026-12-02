@@ -1,0 +1,40 @@
+{
+  "name": "@web3/core",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Web3 逻辑层：wagmi 配置、合约交互 API、hooks、状态与类型",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config/*": "./src/config/*.ts",
+    "./api/*": "./src/api/*.ts",
+    "./hooks": "./src/hooks/index.ts",
+    "./hooks/*": "./src/hooks/*.ts",
+    "./store/*": "./src/store/*.ts",
+    "./types/*": "./src/types/*.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@account-abstraction/contracts": "^0.6.0",
+    "@rainbow-me/rainbowkit": "^2.2.8",
+    "@tanstack/react-query": "^5.66.0",
+    "ethers": "^6.13.5",
+    "siwe": "^3.0.0",
+    "viem": "^2.23.0",
+    "wagmi": "^2.14.0",
+    "zustand": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

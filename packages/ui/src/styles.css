@@ -1,0 +1,214 @@
+/*
+ * @web3/ui 样式基座
+ * ---------------------------------------------------------------------------
+ * 这是组件库对外的唯一样式入口。消费方只需：
+ *
+ *   import '@web3/ui/styles.css'
+ *
+ * 三件事都在这里完成：
+ * 1. 引入 Tailwind v4 基础层（design tokens / preflight / utilities 容器）
+ * 2. 用 @theme 声明设计令牌（颜色 / 字体），Tailwind 据此生成 bg-app-panel 这类 utility
+ * 3. 用 @layer components 定义组件的语义类名（.ui-panel / .ui-btn ...）
+ *
+ * 为什么组件样式用 .ui-* 语义类而不是 Tailwind utility 拼装？
+ * - utility 拼装要求消费方的 Tailwind 能扫到本包源码（跨包内容扫描很脆弱）
+ * - 语义类让样式与组件强绑定，不会因 tree-shake 掉类名而失效
+ * - 消费方想改皮肤时，改 @theme 令牌即可，不必 fork 组件
+ */
+
+@import 'tailwindcss';
+
+/* 让 Tailwind 扫描本包源码（组件里用到的 utility class 才会被生成） */
+@source './';
+
+@theme {
+  --color-app-bg: #0b0e11;
+  --color-app-panel: #131722;
+  --color-app-panel-2: #1a1f2c;
+  --color-app-border: #2a2e39;
+  --color-app-text: #d1d4dc;
+  --color-app-muted: #848e9c;
+  --color-app-up: #26a69a;
+  --color-app-down: #ef5350;
+  --color-app-accent: #f0b90b;
+
+  --font-sans:
+    'Inter', 'PingFang SC', 'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-app-border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-app-bg);
+    color: var(--color-app-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a2e39;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3a3f4d;
+  }
+}
+
+@layer components {
+  /* ---------------- Panel ---------------- */
+  .ui-panel {
+    background-color: var(--color-app-panel);
+    border: 1px solid var(--color-app-border);
+    border-radius: 10px;
+  }
+
+  .ui-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-app-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-app-text);
+  }
+
+  .ui-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ui-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ui-panel-body {
+    padding: 12px;
+  }
+
+  /* ---------------- Button ---------------- */
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--color-app-border);
+    background-color: var(--color-app-panel-2);
+    color: var(--color-app-text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .ui-btn:hover:not(:disabled) {
+    background-color: #242936;
+    border-color: #3a3f4d;
+  }
+  .ui-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .ui-btn-primary {
+    background-color: var(--color-app-accent);
+    border-color: var(--color-app-accent);
+    color: #0b0e11;
+    font-weight: 600;
+  }
+  .ui-btn-primary:hover:not(:disabled) {
+    background-color: #f5c94a;
+    border-color: #f5c94a;
+  }
+
+  /* ---------------- Chip ---------------- */
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .ui-chip-live {
+    background-color: rgba(38, 166, 154, 0.12);
+    color: var(--color-app-up);
+    border-color: rgba(38, 166, 154, 0.3);
+  }
+  .ui-chip-mock {
+    background-color: rgba(240, 185, 11, 0.12);
+    color: var(--color-app-accent);
+    border-color: rgba(240, 185, 11, 0.3);
+  }
+
+  /* ---------------- Field / Label ---------------- */
+  .ui-field {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: #0f1218;
+    border: 1px solid var(--color-app-border);
+    color: var(--color-app-text);
+    font-size: 13px;
+    outline: none;
+  }
+  .ui-field:focus {
+    border-color: var(--color-app-accent);
+  }
+
+  .ui-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--color-app-muted);
+  }
+
+  /* ---------------- Skeleton ---------------- */
+  .ui-skeleton {
+    background: linear-gradient(90deg, #1a1f2c 25%, #232936 50%, #1a1f2c 75%);
+    background-size: 800px 100%;
+    animation: ui-shimmer 1.4s infinite linear;
+  }
+
+  /* ---------------- Tnum（等宽数字） ---------------- */
+  .ui-tnum {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono);
+  }
+}
+
+@keyframes ui-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}

@@ -1,0 +1,10 @@
+# pnpm workspace 定义：所有子包都靠这一个文件被识别
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm 10 默认拦截依赖的 postinstall 脚本（供应链安全策略）。
+# esbuild 是 vite 的传递依赖，它靠 postinstall 下载/校验平台二进制，
+# 不放行的话 vite 会直接报 "esbuild binary not found" 而启动失败。
+onlyBuiltDependencies:
+  - esbuild
