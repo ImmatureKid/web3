@@ -1,8 +1,12 @@
 name: Deploy EdgeOne
 
-# 部署到腾讯云 EdgeOne Pages（国内可直连，免备案）
+# 部署到腾讯云 EdgeOne Pages
 #
 # 链路：GitHub Actions 构建 → edgeone CLI 上传已构建产物 → EdgeOne Pages
+#
+# 重要：EdgeOne 自带的 *.edgeone.dev 域名在**中国大陆网络环境返回 401**
+# （官方错误码文档明确写了这一点），也就是说不绑已备案自定义域名就只对境外可见。
+# 因此这条流水线改成**仅手动触发**，国内公开访问请用 Deploy GitHub Pages 那条。
 #
 # 为什么不用 EdgeOne 侧的「Git 仓库直连」构建：
 #   EdgeOne 的构建服务器在国内，拉 GitHub 源码经常超时。
@@ -12,10 +16,16 @@ name: Deploy EdgeOne
 #   EDGEONE_API_TOKEN   在 EdgeOne Makers 控制台生成的 API Token
 #   EDGEONE_PROJECT     项目名（direct upload 类型）
 
+# 仅手动触发：实测 EdgeOne 自带的 *.edgeone.dev 域名在**中国大陆网络环境直接返回 401**
+# （官方错误码文档：非中国大陆网络环境可直接访问，中国大陆网络环境将返回 401）。
+# 除非以后绑定了已备案的自定义域名，否则这条流水线不自动跑，避免 CI 长期挂红。
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      area:
+        description: '加速区域（overseas=境外节点，免备案；china=需备案）'
+        required: false
+        default: overseas
 
 concurrency:
   group: edgeone-${{ github.ref }}
@@ -61,11 +71,12 @@ jobs:
         env:
           EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
           EDGEONE_PROJECT: ${{ secrets.EDGEONE_PROJECT }}
+          EDGEONE_AREA: ${{ inputs.area || 'overseas' }}
         run: |
           npx -y edgeone@latest makers deploy apps/web3-dapp/dist \
             --name "$EDGEONE_PROJECT" \
             --token "$EDGEONE_API_TOKEN" \
-            --area overseas \
+            --area "$EDGEONE_AREA" \
             --env production \
             --platform github-actions
 

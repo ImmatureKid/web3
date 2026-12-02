@@ -60,6 +60,10 @@ jobs:
         run: cp apps/web3-dapp/dist/index.html apps/web3-dapp/dist/404.html
 
       - name: 发布到 gh-pages 分支
+        env:
+          # GITHUB_TOKEN 不会自动注入到 run 步骤，必须显式传，否则 push 会报
+          # "Invalid username or token. Password authentication is not supported"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd apps/web3-dapp/dist
           git init -q
