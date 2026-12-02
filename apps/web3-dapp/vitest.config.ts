@@ -21,6 +21,22 @@ export default defineConfig({
       '@web3/core': path.resolve(__dirname, '../../packages/web3-core/src'),
       '@web3/ui': path.resolve(__dirname, '../../packages/ui/src'),
     },
+    /**
+     * 与 `vite.config.ts` 保持一致：关键包只允许存在一份物理实例。
+     *
+     * 测试环境同样会解析 workspace 包的源码，
+     * 如果 core 与 app 各有一份 wagmi，React Context 就会分裂——
+     * 单测里会表现为 `WagmiProviderNotFoundError`，
+     * 而线上只在登录/签名时才炸，很容易漏掉。
+     */
+    dedupe: [
+      'wagmi',
+      'viem',
+      '@tanstack/react-query',
+      '@rainbow-me/rainbowkit',
+      'react',
+      'react-dom',
+    ],
   },
   test: {
     environment: 'jsdom',

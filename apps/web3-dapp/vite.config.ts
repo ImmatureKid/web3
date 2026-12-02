@@ -20,6 +20,31 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    /**
+     * 强制这些包全仓库只解析一份（dedupe）。
+     *
+     * 为什么必须写：
+     * pnpm 是严格隔离的，每个包只能看到自己声明过的依赖。
+     * 如果 `packages/web3-core` 把 wagmi 写在 `dependencies` 里，
+     * pnpm 就会给它装一份**独立的物理目录**——
+     * 即使版本号一模一样（都是 2.19.5），也是两个不同的模块实例。
+     *
+     * 而 wagmi 的 Config 是靠 **React Context** 下发的：
+     *   - `main.tsx` 的 `WagmiProvider` 来自 A 实例
+     *   - `useSiweAuth` 里的 `useSignMessage` 来自 B 实例
+     * 两者 Context 对象不是同一个 → B 实例的 `useConfig()` 找不到 Provider →
+     * 抛 `Uncaught WagmiProviderNotFoundError: 'useConfig' must be used within 'WagmiProvider'`
+     *
+     * dedupe 把所有裸导入统一指回项目根的那一份，物理上杜绝 Context 分裂。
+     */
+    dedupe: [
+      'wagmi',
+      'viem',
+      '@tanstack/react-query',
+      '@rainbow-me/rainbowkit',
+      'react',
+      'react-dom',
+    ],
   },
   server: {
     port: 5173,

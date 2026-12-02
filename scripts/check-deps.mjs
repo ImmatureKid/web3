@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 /**
- * check-deps.mjs —— 检查「包内 import 的第三方包是否都在自己的 package.json 里声明了」
+ * check-deps.mjs —— 检查两件事：
+ *   1. 包内 import 的第三方包是否都在自己的 package.json 里声明了
+ *   2. 「单例包」在全仓库是否只存在一份物理实例
  *
  * 为什么需要这个脚本
  * -----------------
+ *
+ * ### 1. 依赖声明
+ *
  * TypeScript / Vite 解析裸模块 import（如 import { Address } from 'viem'）时，
  * 会从当前文件所在目录沿目录链逐级向上找 node_modules。
  * 于是会出现一种「本地能过、CI 必挂」的假象：
@@ -16,8 +21,21 @@
  *
  * 根治办法是「用到什么就声明什么」，这个脚本负责在提交前把漏声明的揪出来。
  *
+ * ### 2. 单例包
+ *
+ * pnpm 严格隔离下，同一个包可能被装成**多个物理目录**（peer 依赖组合不同就会分叉），
+ * 即使版本号完全相同也是**两个不同的模块实例**。
+ *
+ * 对 React Context 来说这是致命的：
+ * wagmi 的 `WagmiContext` 在模块加载时创建（`createContext(undefined)`），
+ * 两份 wagmi → 两个 Context 对象 → Provider 写入 A、useConfig 读取 B →
+ * `Uncaught WagmiProviderNotFoundError: 'useConfig' must be used within 'WagmiProvider'`。
+ *
+ * 这个错只在登录（SIWE）时才出现，因为只有 `@web3/core` 里的 hook 走另一份实例，
+ * 靠人工点击很难在 CI 里发现，所以必须自动拦。
+ *
  * 用法：node scripts/check-deps.mjs
- * 退出码：0 = 全部已声明；1 = 存在未声明依赖（CI 会因此失败）
+ * 退出码：0 = 全部合规；1 = 存在未声明依赖或单例包分裂（CI 会因此失败）
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -120,8 +138,80 @@ for (const pkgDir of PACKAGE_DIRS) {
   }
 }
 
+/**
+ * 必须全仓库只有一份物理实例的包。
+ *
+ * 判据：这些包要么用 React Context 下发全局状态（wagmi / react-query），
+ * 要么是单例缓存（viem 的 client），要么是 React 本身（多个 React 会让 hooks 直接崩）。
+ */
+const SINGLETON_PACKAGES = [
+  'wagmi',
+  'viem',
+  '@tanstack/react-query',
+  '@rainbow-me/rainbowkit',
+  'react',
+  'react-dom',
+]
+
+/** 解析软链（pnpm 在 Windows 上用的是 junction）后的真实路径 */
+function realpathOrNull(target) {
+  try {
+    return fs.realpathSync(target)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 检查单例包是否分裂。
+ *
+ * 注意：不能直接数 `.pnpm/wagmi@*` 目录个数——
+ * pnpm 不会及时清理不再被引用的孤儿目录，会误报。
+ * 真正要看的是「各包自己的 node_modules 里指向的是不是同一个实体」。
+ */
+function checkSingletonPackages() {
+  const problems = []
+
+  for (const pkg of SINGLETON_PACKAGES) {
+    /** 包名 -> 解析到的真实路径 */
+    const resolved = new Map()
+
+    for (const pkgDir of PACKAGE_DIRS) {
+      const absDir = path.join(ROOT, pkgDir)
+      const real = realpathOrNull(path.join(absDir, 'node_modules', pkg))
+      if (!real) continue // 该包本来就不依赖它
+      resolved.set(pkgDir, real.toLowerCase())
+    }
+
+    const distinct = new Set(resolved.values())
+    if (distinct.size > 1) {
+      problems.push({ pkg, resolved })
+    }
+  }
+
+  return problems
+}
+
+const singletonProblems = checkSingletonPackages()
+
+if (singletonProblems.length > 0) {
+  console.error('[check-deps] 单例包被装成了多份物理实例（会导致 React Context 分裂）：')
+  for (const { pkg, resolved } of singletonProblems) {
+    console.error(`\n  ${pkg}`)
+    for (const [pkgDir, real] of resolved) {
+      console.error(`    ${pkgDir} -> ${real}`)
+    }
+    console.error('    修复：')
+    console.error(`      1. 把该包从子包的 dependencies 移到 peerDependencies（由消费方提供）`)
+    console.error(`      2. 在根 package.json 的 pnpm.overrides 里锁定它的传递依赖版本`)
+    console.error(`      3. 重新 pnpm install，并确认各包指向同一个实体`)
+  }
+  console.error(`\n[check-deps] 共 ${singletonProblems.length} 个单例包发生分裂`)
+  process.exit(1)
+}
+
 if (totalMissing === 0) {
-  console.log('[check-deps] OK 所有包的第三方依赖均已声明')
+  console.log('[check-deps] OK 所有包的第三方依赖均已声明，且单例包未分裂')
   process.exit(0)
 }
 
