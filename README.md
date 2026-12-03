@@ -275,6 +275,7 @@ CI 流水线固定五道闸门：`check:deps → typecheck → lint → test →
 > 详见 [笔记 025](docs/course/025-pnpm-dual-instance-react-context-split.md)。
 
 预览部署需要在仓库 Settings → Secrets 配三个变量：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`。
+若要开启 WalletConnect 扫码连接，再加一个 `VITE_WALLETCONNECT_PROJECT_ID`（见上方「配 WalletConnect」）。
 
 **测试部署的最短路径**：推一个非 `main` 分支 → Actions 跑 `Preview Deploy` → 日志里拿 `*.vercel.app` 地址。
 完整步骤见 [笔记 024](docs/course/024-preview-deploy-vercel-github-actions.md)。
@@ -468,6 +469,52 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 > monorepo 里每个包是独立的工作目录，所以 app 的 `.env` 必须在 `apps/web3-dapp/`。
 > 同时 `packages/web3-core` 采用**源码直引**，`import.meta.env.VITE_*` 在打包 app 时才被替换，app 的 `.env` 能正确生效。
 
+### 配 WalletConnect（扫码 / 移动端钱包）
+
+项目默认**不配** `VITE_WALLETCONNECT_PROJECT_ID`：注入式钱包（MetaMask / Rabby / OKX / 币安）照常可用，只是「扫码 / 移动端」这一组不会出现。想开这一组，三步：
+
+#### 1. 申请 projectId（免费）
+
+到 [dashboard.reown.com](https://dashboard.reown.com/) 注册 → **Create Project** → 填项目名与网站 → 复制 **Project ID**（一串 32 位十六进制）。
+
+> ⚠️ 不能随便填：它参与 **CACAO 签名校验**，服务端只认自己签发过的，无效值一律 403。
+> 原理与实测证据见 [笔记 018](docs/course/018-walletconnect-projectid.md)。
+
+#### 2. 把 ID 填进环境变量
+
+| 场景 | 填在哪 |
+| --- | --- |
+| 本地开发 | `apps/web3-dapp/.env.local` → `VITE_WALLETCONNECT_PROJECT_ID=<你的 ID>` |
+| GitHub Pages | 仓库 Settings → Secrets and variables → Actions → 新建 `VITE_WALLETCONNECT_PROJECT_ID`（流水线会自动注入） |
+| Vercel | Project → Settings → Environment Variables → 加同名变量（Production / Preview / Development 都勾上） |
+
+> **CI 里怎么把变量传进构建？**
+> 靠 `turbo.json` 的 `tasks.build.env` 白名单。实测 turbo 2.11 还有一层 **env inference**
+> （扫源码里静态出现的 `import.meta.env.X`，自动放行），但显式声明仍然必要：
+> ① app 的构建脚本是 `vite build`，vite 是**动态**读 `process.env`，静态扫描不一定覆盖；
+> ② 声明后变量才**参与缓存哈希**，改了 ID 会触发重建，不会在产物里留旧值。
+> 所以换变量名时记得同步改那里。
+
+#### 3. 把域名加进白名单
+
+Reown Dashboard → 你的 Project → **Domains** → 逐个添加（只写 host，不带 `https://`）：
+
+| 域名 | 对应场景 |
+| --- | --- |
+| `localhost` | 本地开发 `http://localhost:5173` |
+| `immaturekid.github.io` | GitHub Pages（国内直连地址） |
+| `qwer-qwer-9def.vercel.app` | Vercel 生产站 |
+
+> 预览环境每次部署域名都变（`xxx-xxx-abc123.vercel.app`），要么在 Vercel 里固定一个预览域名，要么在 Dashboard 里按面板支持情况加通配规则。
+
+#### 验证是否生效
+
+- 页面右上角「**未配置 WalletConnect ID**」的提示消失；
+- 连接钱包弹窗里多出「**移动端 / 扫码**」分组；
+- 产物里能搜到你的 ID（说明变量确实进了构建）：`Select-String -Path apps/web3-dapp/dist/assets/*.js -Pattern "<你的ID>"`。
+
+完整步骤与原理见 [笔记 029](docs/course/029-walletconnect-projectid-setup-guide.md)。
+
 ---
 
 ## 常见问题
@@ -476,7 +523,7 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 检查容器是否有高度。`KlineChart` 通过 `autoSize` 自适应，父容器需有确定高度。
 
 **连接钱包按钮点了没反应 / 报 403？**
-说明 `VITE_WALLETCONNECT_PROJECT_ID` 未配置或无效。注入式钱包不受影响；扫码连接需先申请真实 ID。
+说明 `VITE_WALLETCONNECT_PROJECT_ID` 未配置或无效。注入式钱包不受影响；扫码连接需先申请真实 ID，并按上方「配 WalletConnect」把域名加进白名单。
 
 **行情显示"模拟数据"？**
 说明公网行情接口不可达（网络受限、地区屏蔽、接口限流）。此时应用会自动使用本地 mock，图表与交互仍可正常演示。

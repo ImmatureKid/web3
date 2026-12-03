@@ -1,0 +1,200 @@
+# 029. WalletConnect projectId 怎么配：从申请到本地、CI、线上三处落地
+
+## 一句话结论
+
+配 projectId 是三件事：**去 [dashboard.reown.com](https://dashboard.reown.com/) 申请一个 32 位十六进制的 Project ID → 把它作为 `VITE_WALLETCONNECT_PROJECT_ID` 分别注入到「本地 `.env.local` / GitHub Secret / Vercel 环境变量」三个地方 → 把 `localhost`、`immaturekid.github.io`、`*.vercel.app` 这些域名加进 Reown 的白名单**。本仓库侧已经改好（`turbo.json` 白名单 + 两条流水线注入），所以**拿到 ID 后只填值即可，不用改代码**。
+
+## 问题背景
+
+- **原始疑问**：配 WalletConnect projectId 这个怎么配
+- **涉及文件**：
+  - [`packages/web3-core/src/config/wagmi.ts`](../../packages/web3-core/src/config/wagmi.ts)（读取与判定处）
+  - [`apps/web3-dapp/.env.example`](../../apps/web3-dapp/.env.example)（变量占位）
+  - [`turbo.json`](../../turbo.json)（构建期变量白名单）
+  - [`.github/workflows/deploy-github-pages.yml`](../../.github/workflows/deploy-github-pages.yml)、[`.github/workflows/preview-deploy.yml`](../../.github/workflows/preview-deploy.yml)（CI 注入）
+  - [`apps/web3-dapp/src/components/layout/Header.tsx`](../../apps/web3-dapp/src/components/layout/Header.tsx)（未配置时的提示）
+- **关联笔记**：[018（projectId 是不是随便填的）](./018-walletconnect-projectid.md)——那篇讲**原理与校验机制**，本篇讲**在这个 monorepo + CI/CD 结构里具体怎么落地**。
+
+## 原理
+
+### 1. 这个变量在代码里的三处作用
+
+```ts
+// packages/web3-core/src/config/wagmi.ts
+const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || 'placeholder-project-id'
+const hasRealProjectId = Boolean(import.meta.env.VITE_WALLETCONNECT_PROJECT_ID)
+```
+
+| 变量 | 作用 | 不配会怎样 |
+| --- | --- | --- |
+| `projectId` | 传给 RainbowKit / wagmi（**真假都要传**，占位符兜底） | 用占位符，扫码请求会被 Relay 拒（403） |
+| `hasRealProjectId` | **决定要不要注册「移动端 / 扫码」钱包分组** | 分组压根不出现 → 干净降级，**没有任何 403 噪音** |
+| `Header.tsx` 的 chip | `!hasRealProjectId` 时显示「未配置 WalletConnect ID」 | 页面右上角一直挂着一个提醒 chip |
+
+钱包列表的条件注册（本项目当前实现）：
+
+```ts
+const walletList: WalletList = [
+  { groupName: '浏览器钱包', wallets: [metaMaskWallet, rabbyWallet, okxWallet, binanceWallet, injectedWallet] },
+  ...(hasRealProjectId
+    ? [{ groupName: '移动端 / 扫码', wallets: [walletConnectWallet] }]
+    : []),
+]
+```
+
+> **关键设计**：用「有没有配」来**开关功能**，而不是「配错了也照样显示」。
+> 所以未配置时是**干净降级**；配错了才会出现「分组在、点了必 403」的最坏情况（笔记 018 坑 1）。
+
+### 2. 为什么 `VITE_` 前缀决定了三处注入方式
+
+Vite 只把 **`VITE_` 前缀**的变量暴露给客户端代码，且是**构建期内联**（不是运行时读取）：
+
+```
+.env 文件 ─┐
+           ├─→ Vite 构建期替换 → import.meta.env.VITE_XXX → 内联进 bundle
+process.env ┘
+```
+
+由此推出三条硬性结论：
+
+1. **值会公开**（打进产物，反编译 JS 就能拿到）。所以它**不是服务端密钥**，而是「客户端凭据」——安全靠的是 **Allowlist**，不是保密。
+2. **改了必须重建**（构建期常量，不是运行时读）。本地改 `.env.local` 要重启 dev server；线上改环境变量要重新部署。
+3. **它是构建输入**，所以 CI 里必须把它**传进构建进程**，而不是「设成 secret 就完事」。
+
+### 3. monorepo 下的三处「注入点」
+
+| 注入点 | 位置 | 谁来读 |
+| --- | --- | --- |
+| **本地开发** | `apps/web3-dapp/.env.local` | Vite 的 `envDir`（默认 = 跑 vite 的包目录，即 `apps/web3-dapp/`） |
+| **CI / 部署** | 进程环境变量 | Vite 的 `loadEnv` 会把 `process.env` 里 `VITE_` 前缀的变量也收进来 |
+| **源码包** | `packages/web3-core` | 源码直引，`import.meta.env` 在**打包 app 时**才被替换 → app 的 envDir 决定读哪个 `.env` |
+
+> ⚠️ 根目录的 `.env` **不会**被 app 读到——Vite 只看 `apps/web3-dapp/`。
+
+### 4. turbo 这一层的真实作用（实测纠偏）
+
+一开始我以为「turbo 严格环境模式会把未声明的 env 过滤掉」，**实测发现不完全是这样**。用 `turbo run build --dry=json` 看任务的环境变量集合：
+
+```
+TASK=@web3/core#build
+  specified.env=
+  inferred=VITE_WALLETCONNECT_PROJECT_ID=…      ← 源码静态扫描推断出来的
+TASK=@web3/dapp#build
+  specified.env=BASE_PATH,VITE_WALLETCONNECT_PROJECT_ID
+  configured=VITE_WALLETCONNECT_PROJECT_ID=…
+```
+
+即 **turbo 2.11 的 env inference** 会扫描包源码里静态出现的 `import.meta.env.X`，自动把该变量放行。实测也印证了这点：把 `turbo.json` 的白名单改回只有 `BASE_PATH`，构建产物里**依然能搜到**注入的假 ID。
+
+那为什么还要显式声明？两个实打实的理由：
+
+1. **inference 是静态扫描，只认源码里写死的变量名**。app 的构建脚本是 `vite build`，vite 是**运行时动态**读 `process.env` 的，扫描不一定覆盖到 app 这一层。
+2. **声明后变量才参与缓存哈希**。不声明时，turbo 认为「构建结果与这个变量无关」，改了 ID 可能命中旧缓存，**产物里留着旧 ID**——这种 bug 极难发现。
+
+所以本仓库的改动是：
+
+```jsonc
+// turbo.json
+"build": {
+  "dependsOn": ["^build"],
+  "outputs": ["dist/**"],
+  "env": ["BASE_PATH", "VITE_WALLETCONNECT_PROJECT_ID"]   // ← 新增
+}
+```
+
+## 在本项目中的表现
+
+### 已经替你改好的部分
+
+| 文件 | 改动 | 为什么需要 |
+| --- | --- | --- |
+| `turbo.json` | `tasks.build.env` 增加 `VITE_WALLETCONNECT_PROJECT_ID` | 让变量参与构建 + 缓存哈希 |
+| `.github/workflows/deploy-github-pages.yml` | 构建 step 加 `env: VITE_WALLETCONNECT_PROJECT_ID: ${{ secrets.VITE_WALLETCONNECT_PROJECT_ID }}` | GitHub Pages 线上站能带上 ID |
+| `.github/workflows/preview-deploy.yml` | 构建校验 step 加同名 env | 预览环境与生产一致 |
+| `README.md` | 新增「配 WalletConnect（扫码 / 移动端钱包）」小节 | 操作指引 |
+
+**未配置 secret 时不会报错**：GitHub 对不存在的 secret 展开成空字符串 → `hasRealProjectId = false` → 行为与「不配置」完全一致。
+
+### 你要做的三步
+
+#### 第 1 步：申请 Project ID
+
+1. 打开 <https://dashboard.reown.com/>，注册 / 登录
+2. **Create Project**
+3. 填 Project Name（如 `web3-dapp`）、Project Homepage（如 `https://immaturekid.github.io/web3/`）
+4. 复制 **Project ID**（32 位十六进制）
+
+> 不是随便填的字符串：它参与 CACAO 签名校验，服务端只认自己签发过的（笔记 018 有 403 实测）。
+
+#### 第 2 步：填进三处
+
+| 场景 | 填在哪 | 命令 / 路径 |
+| --- | --- | --- |
+| 本地 | `apps/web3-dapp/.env.local` | `VITE_WALLETCONNECT_PROJECT_ID=<ID>` |
+| GitHub Pages | 仓库 Secrets | `gh secret set VITE_WALLETCONNECT_PROJECT_ID --body "<ID>"`（或 UI 新建同名 secret） |
+| Vercel | Project → Settings → Environment Variables | 同名变量，Production / Preview / Development 全勾 |
+
+> `apps/web3-dapp/.env.local` 已被 `.gitignore` 覆盖（`.env` / `.env.local` / `.env.*.local`），不会误提交。
+
+#### 第 3 步：加域名白名单
+
+Reown Dashboard → 你的 Project → **Domains** → 逐个添加（只写 host，不带 `https://`、不带路径）：
+
+| 域名 | 对应场景 |
+| --- | --- |
+| `localhost` | 本地开发 `http://localhost:5173` |
+| `immaturekid.github.io` | GitHub Pages（国内直连地址） |
+| `qwer-qwer-9def.vercel.app` | Vercel 生产站 |
+| 预览域名 | 每次部署都变（`xxx-xxx-abc123.vercel.app`）→ 在 Vercel 里固定预览域名，或按 Dashboard 支持情况加通配规则 |
+
+### 怎么验证生效
+
+| 层次 | 验证方式 | 期望结果 |
+| --- | --- | --- |
+| 构建层 | `Select-String -Path apps/web3-dapp/dist/assets/*.js -Pattern "<你的ID>"` | 能搜到（说明变量进了产物） |
+| UI 层 | 打开线上站 | 右上角「未配置 WalletConnect ID」chip **消失** |
+| UI 层 | 点「连接钱包」 | 弹窗多出「**移动端 / 扫码**」分组 |
+| 协议层 | 用手机钱包扫码 | 能连上（不报 403 / `not been authorized yet`） |
+
+## 注意事项 / 坑
+
+### 坑 1：`.env` 要放 `apps/web3-dapp/`，不是仓库根
+
+Vite 的 `envDir` 默认 = 跑 vite 的包目录。放根目录的话，app 读不到；`packages/web3-core` 又是源码直引、随 app 打包，所以**只有 app 目录下的 `.env` 才有效**。
+
+### 坑 2：改了 `.env.local` 不重启 dev server，值不会变
+
+`import.meta.env` 是构建期常量。改完要重启 `pnpm dev`。
+
+### 坑 3：CI 里设了 secret 但没改 `turbo.json`，可能命中旧缓存
+
+如前所述，`env` 白名单决定了变量是否参与 turbo 的缓存哈希。**改了变量名一定要同步改 `turbo.json`**，否则会出现「明明配了，产物里还是旧值」的诡异现象。
+
+### 坑 4：Vercel 预览环境变量不一定跟着 CLI 部署走
+
+`preview-deploy.yml` 走 `vercel pull` → 会把 **Dashboard 里已配置**的环境变量拉到 `.vercel/.env.*.local`；但**新加的变量**需要重新 pull 才生效（或者直接在 workflow 里用 secret 注入，本项目已经这么做，两条路都通）。
+
+### 坑 5：白名单只写 host，别写完整 URL
+
+填 `https://immaturekid.github.io/web3/` 会不匹配。要填 `immaturekid.github.io`。GitHub Pages 是子路径部署，但白名单认的是 host。
+
+### 坑 6：PowerShell 里改 JSON 文件别用 `Set-Content -Encoding UTF8`
+
+PowerShell 5.1 的 `-Encoding UTF8` 会写 **UTF-8 BOM**（`EF BB BF`）。写进 `turbo.json` / `package.json` 这类 JSON 后，turbo / npm 会解析失败（表现为构建突然失败、日志里报 JSON 解析错误）。安全做法：用编辑工具改，或用 `Set-Content -Encoding utf8NoBOM`（PS 7+）。
+
+> 本次就踩了这个坑：临时改 `turbo.json` 做对照实验时写入 BOM，构建直接中断、`dist` 被清空。**做实验前先备份**。
+
+### 坑 7：`projectId` 会公开在产物里
+
+`VITE_` 前缀 = 内联进 bundle，任何人打开 DevTools 都能看到。这是**设计如此**（客户端凭据），所以别指望「藏起来」，靠 Allowlist 限制使用方。
+
+## 小结
+
+1. **申请**：`dashboard.reown.com` → Create Project → 32 位十六进制 Project ID（免费）。
+2. **填值**：本地 `apps/web3-dapp/.env.local` / GitHub Secret / Vercel 环境变量，**三处都要填**才算全平台可用。
+3. **加白名单**：`localhost` + `immaturekid.github.io` + Vercel 域名（本项目专用，不是通用清单）。
+4. **仓库侧已就绪**：`turbo.json` 白名单 + 两条流水线注入都已加好，**拿到 ID 直接填，不用改代码**。
+5. **验证**：产物里搜得到 ID + 右上角 chip 消失 + 弹窗多出「移动端 / 扫码」分组。
+6. **两个易错点**：`.env` 位置（app 目录）、`turbo.json` 的 env 声明（否则缓存不感知变量变化）。
+
+> 相关笔记：[018（projectId 是不是随便填的）](./018-walletconnect-projectid.md)、[017（加入 OKX / 币安钱包）](./017-add-okx-binance-wallets.md)、[022（monorepo 与 CI-CD 改造）](./022-monorepo-ci-cd-component-library.md)

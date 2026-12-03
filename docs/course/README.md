@@ -52,6 +52,7 @@
 | 026 | [推 main 就自动部署——Vercel Git 集成打通，以及「国内连不上 vercel.app」到底怎么回事](./026-vercel-git-integration-and-cn-access.md) | `vercel.json`、`.github/workflows/ci.yml`、`apps/web3-dapp/package.json` | 中等 |
 | 027 | [国内可直连的静态托管怎么选——EdgeOne 401 实测与 GitHub Pages 子路径部署](./027-cn-accessible-static-hosting-and-github-pages.md) | `vite.config.ts`、`main.tsx`、`.github/workflows/deploy-github-pages.yml` | 较难 |
 | 028 | [流水线进度可视化——Job Summary 验收面板、Environment 部署卡片与本地实时跟随](./028-ci-visualization-job-summary-and-deployment-card.md) | `.github/workflows/deploy-github-pages.yml`、`preview-deploy.yml` | 中等 |
+| 029 | [WalletConnect projectId 怎么配——从申请到本地、CI、线上三处落地](./029-walletconnect-projectid-setup-guide.md) | `packages/web3-core/src/config/wagmi.ts`、`turbo.json`、`.github/workflows/` | 中等 |
 
 ---
 
@@ -213,3 +214,7 @@
 - **run 名字变成文件路径 = workflow 文件没解析成功（028 已展开）**
 - **environment 的 `deployment_branch_policy` 与「Branch not allowed to deploy」排查（028 已展开）**
 - **`PATCH /environments/{env}` 与 `POST /environments/{env}/deployment-branch-policies` 的权限差异（028 已展开）**
+- **WalletConnect projectId 的三处注入：本地 `.env.local` / GitHub Secret / Vercel 环境变量（029 已展开）**
+- **turbo 2.11 的 env inference：源码静态扫描会自动放行 `import.meta.env.X`（029 已展开）**
+- **`turbo.json` 的 `tasks.build.env` 同时决定变量透传与缓存哈希（029 已展开）**
+- **Vite 的 envDir = 跑 vite 的包目录，monorepo 里 `.env` 必须放 app 包下（029 已展开）**

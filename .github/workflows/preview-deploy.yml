@@ -43,6 +43,9 @@ jobs:
       # 这里的构建只是本地先验证一遍：构建不过就别浪费部署配额。
       - name: 构建校验
         run: pnpm build
+        env:
+          # 与正式部署保持一致：WalletConnect projectId（可为空，空则不注册扫码分组）
+          VITE_WALLETCONNECT_PROJECT_ID: ${{ secrets.VITE_WALLETCONNECT_PROJECT_ID }}
 
       # 关键点：
       # - vercel pull  拉取项目配置（构建命令、输出目录、环境变量）

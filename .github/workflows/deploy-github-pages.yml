@@ -59,6 +59,10 @@ jobs:
         run: pnpm build
         env:
           BASE_PATH: /web3/
+          # WalletConnect (Reown) projectId。
+          # 未配置时为空字符串，core 层的 hasRealProjectId 判定为 false，
+          # 钱包列表不注册「移动端 / 扫码」分组 → 干净降级，不会产生 403 噪音。
+          VITE_WALLETCONNECT_PROJECT_ID: ${{ secrets.VITE_WALLETCONNECT_PROJECT_ID }}
 
       - name: 生成 SPA 回退页
         # Pages 找不到 /web3/login 时会返回 404.html；
