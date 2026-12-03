@@ -55,6 +55,7 @@
 | 029 | [WalletConnect projectId 怎么配——从申请到本地、CI、线上三处落地](./029-walletconnect-projectid-setup-guide.md) | `packages/web3-core/src/config/wagmi.ts`、`turbo.json`、`.github/workflows/` | 中等 |
 | 030 | [一键体检两处线上部署——部署自检流水线与环境变量的「配没配对」](./030-deployment-self-check-workflow.md) | `.github/workflows/verify-deployment.yml` | 中等 |
 | 031 | [流水线怎么拿到代码和各平台变量的](./031-ci-checkout-and-secret-variables.md) | `.github/workflows/` | 中等 |
+| 032 | [Secrets 从哪来——三级作用域、加密存储与注入机制](./032-secrets-origin-scope-and-injection.md) | `.github/workflows/`、`gh secret` | 中等 |
 
 ---
 
@@ -232,3 +233,9 @@
 - **`persist-credentials` 写入的凭据只对 origin 有效，push 到别的 remote 要在 URL 里带 token（031 已展开）**
 - **`uses: actions/checkout@v5` 是对外部仓库的引用，运行时才下载到 `_actions/`（031 已展开）**
 - **`uses:` 的三种写法：外部仓库 action / Docker 镜像 / 本地 action（031 已展开）**
+- **secrets 三个来源：人工配置 / GitHub 自动注入 / 第三方平台签发（032 已展开）**
+- **secrets 加密存储的硬性后果：能写不能读，无法用 secret A 去自动配置平台 B（032 已展开）**
+- **secrets 三级作用域：Repository / Organization / Environment，同名 Environment 优先（032 已展开）**
+- **workflow 顶层 `env:` 拿不到 secrets，只能在 job / step 级用（032 已展开）**
+- **ID 类值（如 VERCEL_PROJECT_ID）更适合用 `vars` 而不是 `secrets`（032 已展开）**
+- **secret 没有重命名操作，改名 = 删旧建新，删之前先 grep 全仓（032 已展开）**
