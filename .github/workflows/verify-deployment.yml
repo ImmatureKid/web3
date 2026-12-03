@@ -45,15 +45,16 @@ jobs:
           # --- 环境变量清单（只列 key / target，不列 value）---
           ENV_KEY="VITE_WALLETCONNECT_PROJECT_ID"
           TARGETS="未查到"
+          ENV_DIAG=""
           if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
-            ENVS=$(curl -sS -H "Authorization: Bearer $VERCEL_TOKEN" \
-              "https://api.vercel.com/v9/projects/${VERCEL_ORG_ID}/${VERCEL_PROJECT_ID}/env" || echo "")
-            TARGETS=$(printf '%s' "$ENVS" | jq -r --arg k "$ENV_KEY" \
-              '[.envs[]? | select(.key == $k) | .target[]] | if length == 0 then "未查到" else join(", ") end' 2>/dev/null || echo "查询失败")
-            if [ "$TARGETS" = "未查到" ] || [ "$TARGETS" = "查询失败" ]; then
-              # v9 接口偶尔拿不到，退回逐个 target 查询
-              TARGETS=$(printf '%s' "$ENVS" | jq -r --arg k "$ENV_KEY" \
-                '[.envs[]? | select(.key == $k) | .target[]?] | unique | join(", ")' 2>/dev/null || echo "未查到")
+            ENV_HTTP=$(curl -s -o env.json -w "%{http_code}" -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v9/projects/${VERCEL_ORG_ID}/${VERCEL_PROJECT_ID}/env" || echo 000)
+            ENV_COUNT=$(jq -r '.envs | if type == "array" then length else 0 end' env.json 2>/dev/null || echo 0)
+            ENV_KEYS=$(jq -r '[.envs[]?.key] | unique | join(", ")' env.json 2>/dev/null || echo "")
+            ENV_DIAG="http=${ENV_HTTP} count=${ENV_COUNT} keys=[${ENV_KEYS}]"
+            if [ "$ENV_COUNT" != "0" ]; then
+              TARGETS=$(jq -r --arg k "$ENV_KEY" \
+                '[.envs[]? | select(.key == $k) | .target[]?] | unique | join(", ")' env.json 2>/dev/null || echo "")
               [ -z "$TARGETS" ] && TARGETS="未查到"
             fi
           fi
@@ -100,6 +101,7 @@ jobs:
           echo "vercel_status=${VERCEL_STATUS}"
           echo "vercel_has_id=${VERCEL_HAS_ID}"
           echo "env_targets=${TARGETS}"
+          echo "env_diag=${ENV_DIAG}"
 
       # ---------------------------------------------------------------------
       # 2) GitHub Pages 侧：产物体检（国内直连，这台 runner 也能测）
@@ -122,6 +124,9 @@ jobs:
           if [ "$PROJECT_ID" = "" ]; then
             PAGES_HAS_ID="⚠️ 未配置 projectId，跳过校验"
           fi
+
+          echo "pages_status=${PAGES_STATUS}"
+          echo "pages_has_id=${PAGES_HAS_ID}"
 
           {
             echo "### 🧭 GitHub Pages"
