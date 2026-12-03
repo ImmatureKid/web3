@@ -43,12 +43,14 @@ jobs:
           set -u
 
           # --- 环境变量清单（只列 key / target，不列 value）---
+          # 路径要点：v9 的项目接口是 /v9/projects/{projectIdOrName}，
+          # 团队维度靠 ?teamId= 传；写成 /v9/projects/{orgId}/{projectId} 会 404。
           ENV_KEY="VITE_WALLETCONNECT_PROJECT_ID"
           TARGETS="未查到"
           ENV_DIAG=""
           if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
             ENV_HTTP=$(curl -s -o env.json -w "%{http_code}" -H "Authorization: Bearer $VERCEL_TOKEN" \
-              "https://api.vercel.com/v9/projects/${VERCEL_ORG_ID}/${VERCEL_PROJECT_ID}/env" || echo 000)
+              "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}/env?teamId=${VERCEL_ORG_ID}" || echo 000)
             ENV_COUNT=$(jq -r '.envs | if type == "array" then length else 0 end' env.json 2>/dev/null || echo 0)
             ENV_KEYS=$(jq -r '[.envs[]?.key] | unique | join(", ")' env.json 2>/dev/null || echo "")
             ENV_DIAG="http=${ENV_HTTP} count=${ENV_COUNT} keys=[${ENV_KEYS}]"
@@ -63,7 +65,7 @@ jobs:
           PROD_URL=""
           if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
             PROD_URL=$(curl -sS -H "Authorization: Bearer $VERCEL_TOKEN" \
-              "https://api.vercel.com/v9/projects/${VERCEL_ORG_ID}/${VERCEL_PROJECT_ID}" \
+              "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}" \
               | jq -r '[.alias[]? | select(startswith("https://"))] | .[0] // ""' 2>/dev/null || echo "")
           fi
           [ -z "$PROD_URL" ] && PROD_URL="$FALLBACK_URL"
