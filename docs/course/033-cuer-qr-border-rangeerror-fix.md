@@ -139,6 +139,21 @@ const trimmed = grid.slice(1, -1).map((row) => row.slice(1, -1))
 
 **根因与修复同时被证实**，且验证不依赖 relay 网络、不依赖浏览器。
 
+### 线上验收（GitHub Pages，2026-12-03）
+
+部署后用浏览器自动化在**线上环境**实测两轮：
+
+| 检查项 | 结果 |
+| --- | --- |
+| 控制台 `RangeError: invalid border=0` | ✅ **不再出现** |
+| 控制台其他 error / warning | ✅ **0 条**（并用探针自检确认采集通道有效，排除“采集失效”假阴性） |
+| 二维码渲染 | ✅ 正常（SVG，`viewBox="0 0 57 57"`，278×278px，中心带 WalletConnect Logo） |
+| 页面文案 | `Scan with your phone`，无任何错误/降级提示 |
+
+> **附带修正**：这次实测里 **relay 是通的**（二维码 URI 已经拿到才会进入渲染阶段）。
+> 之前笔记 029 把「二维码出不来」归因为「relay 1006」，那个判断是错的——
+> 1006 只是特定网络环境的真实限制，**不是**本 bug 的 blocker。
+
 ### 副作用检查
 
 override 升级后，`cuer@0.0.4` 的 peerDependencies 反而**更少**

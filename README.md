@@ -540,6 +540,7 @@ Reown Dashboard → 你的 Project → **Project Domains** → **Configure Domai
 
 - 页面右上角「**未配置 WalletConnect ID**」的提示消失；
 - 连接钱包弹窗里多出「**移动端 / 扫码**」分组；
+- 点击「移动端 / 扫码」后**二维码能正常渲染**（控制台不应有 `RangeError` 等异常）；
 - 产物里能搜到你的 ID（说明变量确实进了构建）：`Select-String -Path apps/web3-dapp/dist/assets/*.js -Pattern "<你的ID>"`。
 
 完整步骤与原理见 [笔记 029](docs/course/029-walletconnect-projectid-setup-guide.md)。
@@ -553,6 +554,12 @@ Reown Dashboard → 你的 Project → **Project Domains** → **Configure Domai
 
 **连接钱包按钮点了没反应 / 报 403？**
 说明 `VITE_WALLETCONNECT_PROJECT_ID` 未配置或无效。注入式钱包不受影响；扫码连接需先申请真实 ID，并按上方「配 WalletConnect」把域名加进白名单。
+
+**扫码弹窗能打开，但二维码不显示、控制台报 `RangeError: invalid border=0`？**
+这是**上游依赖不兼容**（已在本项目修复）：`rainbowkit` 把传递依赖 `cuer` 锁死在 `0.0.3`，
+该版本给二维码库 `qr@0.7.2` 传了非法的 `border: 0`，而 `qr` 按 ISO 规范要求必须有静区（`border >= 1`）。
+根 `package.json` 的 `pnpm.overrides` 已把 `cuer` 覆盖到 `0.0.4`。
+若换环境后复现，先确认 `pnpm-lock.yaml` 里有 `cuer: 0.0.4`。详见 [笔记 033](docs/course/033-cuer-qr-border-rangeerror-fix.md)。
 
 **行情显示"模拟数据"？**
 说明公网行情接口不可达（网络受限、地区屏蔽、接口限流）。此时应用会自动使用本地 mock，图表与交互仍可正常演示。
