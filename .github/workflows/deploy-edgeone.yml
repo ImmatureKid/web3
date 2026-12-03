@@ -72,6 +72,9 @@ jobs:
         # file issue”，run 页面里一个 step 都没有）。
         # 正确做法：把 secret 传进 env，在 shell 里判断。
         env:
+          # 来源：仓库 Settings → Secrets and variables → Actions 中配置的
+          # Repository secret（不是本文件里的变量，也无法在 if 表达式中直接判断）。
+          # 这里是把它注入到 step 的 env，供下面 shell 里读取使用。
           EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
           EDGEONE_PROJECT: ${{ secrets.EDGEONE_PROJECT }}
           EDGEONE_AREA: ${{ inputs.area || 'overseas' }}

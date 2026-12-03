@@ -56,6 +56,7 @@
 | 030 | [一键体检两处线上部署——部署自检流水线与环境变量的「配没配对」](./030-deployment-self-check-workflow.md) | `.github/workflows/verify-deployment.yml` | 中等 |
 | 031 | [流水线怎么拿到代码和各平台变量的](./031-ci-checkout-and-secret-variables.md) | `.github/workflows/` | 中等 |
 | 032 | [Secrets 从哪来——三级作用域、加密存储与注入机制](./032-secrets-origin-scope-and-injection.md) | `.github/workflows/`、`gh secret` | 中等 |
+| 033 | [点击移动端钱包报 `RangeError: invalid border=0`——上游依赖不兼容](./033-cuer-qr-border-rangeerror-fix.md) | `package.json`（pnpm.overrides） | 中等 |
 
 ---
 
@@ -239,3 +240,7 @@
 - **workflow 顶层 `env:` 拿不到 secrets，只能在 job / step 级用（032 已展开）**
 - **ID 类值（如 VERCEL_PROJECT_ID）更适合用 `vars` 而不是 `secrets`（032 已展开）**
 - **secret 没有重命名操作，改名 = 删旧建新，删之前先 grep 全仓（032 已展开）**
+- **`qr@0.7.2` 依据 ISO/IEC 18004 要求 `border >= 1`，否则抛 `RangeError`（033 已展开）**
+- **上游用精确版本号锁死传递依赖时，`pnpm update` 不生效，要用 `pnpm.overrides`（033 已展开）**
+- **React 渲染期抛异常 = 静默失败，页面上无提示但功能不工作（033 已展开）**
+- **pnpm 不清理孤儿目录，判断单例包是否分裂要看 realpath 而非目录个数（033 已展开）**
