@@ -53,6 +53,7 @@
 | 027 | [国内可直连的静态托管怎么选——EdgeOne 401 实测与 GitHub Pages 子路径部署](./027-cn-accessible-static-hosting-and-github-pages.md) | `vite.config.ts`、`main.tsx`、`.github/workflows/deploy-github-pages.yml` | 较难 |
 | 028 | [流水线进度可视化——Job Summary 验收面板、Environment 部署卡片与本地实时跟随](./028-ci-visualization-job-summary-and-deployment-card.md) | `.github/workflows/deploy-github-pages.yml`、`preview-deploy.yml` | 中等 |
 | 029 | [WalletConnect projectId 怎么配——从申请到本地、CI、线上三处落地](./029-walletconnect-projectid-setup-guide.md) | `packages/web3-core/src/config/wagmi.ts`、`turbo.json`、`.github/workflows/` | 中等 |
+| 030 | [一键体检两处线上部署——部署自检流水线与环境变量的「配没配对」](./030-deployment-self-check-workflow.md) | `.github/workflows/verify-deployment.yml` | 中等 |
 
 ---
 
@@ -201,6 +202,9 @@
 - **`vercel.json` 与 Dashboard 构建配置的优先级关系（Dashboard 会覆盖）（026 已展开）**
 - **Vercel `deployment_status` 开关关着时，commit status 仍会有 Vercel context（026 已展开）**
 - **`qwer` 临时仓库的来历（vercel.com/new 导入快照）与清理，以及 `delete_repo` scope 不在 `repo` 里（026 已展开）**
+- **部署自检流水线：境外 runner 体检线上产物 + Vercel 环境变量 target（030 已展开）**
+- **Vercel API v9 的项目路径是单段 + `?teamId=`，两段会 404（030 已展开）**
+- **Job Summary 里的内容不在日志里，判定值要双写 stdout（030 已展开）**
 - **境内访问境外静态站的免备案方案：自定义域名 / EdgeOne Pages / 国内 CDN 的取舍（027 已展开）**
 - **EdgeOne Pages 自带域名在境内返回 401 的官方口径（027 已展开）**
 - **GitHub Pages 挂仓库子路径时，`base` 与 `basename` 必须同步改（027 已展开）**

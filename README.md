@@ -176,6 +176,7 @@ web3/
 │   ├── ci.yml                    # check:deps + typecheck + lint + test + build
 │   ├── preview-deploy.yml        # Vercel 预览部署（PR / 非 main 分支）
 │   ├── deploy-github-pages.yml   # GitHub Pages 部署（国内可直连的固定地址）
+│   ├── verify-deployment.yml     # 部署自检（手动）：体检两处线上产物 + Vercel 环境变量
 │   └── deploy-edgeone.yml        # EdgeOne Pages 部署（手动触发；境内 401）
 │
 ├── docs/
@@ -261,6 +262,7 @@ import { Button, Chip, Panel, Tnum } from '@web3/ui'
 | 预览部署 | GitHub Actions + Vercel（`preview-deploy.yml`） | PR / 非 main 分支自动触发 |
 | 国内直连部署 | GitHub Actions + GitHub Pages（`deploy-github-pages.yml`：子路径 base + `404.html` 回退） | 推 `main` 自动发布 |
 | 流水线可视化 | Job Summary 验收面板 + Environment 部署卡片 + README 徽章 | run 页面底部 Summary |
+| 部署自检 | `verify-deployment.yml`：体检两处线上产物含不含 projectId + Vercel 环境变量配了哪些环境 | Actions → Verify Deployment → Run workflow |
 
 CI 流水线固定五道闸门：`check:deps → typecheck → lint → test → build`，依赖安装一律 `--frozen-lockfile`，保证 CI 通过的依赖树 = lockfile 锁定的依赖树。
 
@@ -288,6 +290,7 @@ CI 流水线固定五道闸门：`check:deps → typecheck → lint → test →
 | 部署完的结论 | run 页面底部 **Summary 面板**：线上地址 + 逐条路由的 HTTP 码与内容校验表 |
 | 线上地址（不用翻日志） | 仓库首页 / commit 页的 **「Deployed to github-pages」卡片** |
 | PR 评审 | PR 页的红绿勾 + 自动回写的「🚀 预览环境已就绪」评论 |
+| 两处线上部署到底带没带上某个配置 | Actions → **Verify Deployment** → Run workflow，底部 Summary 给出体检表 |
 | 总体状态 | README 顶部的 `CI` / `Pages Deploy` 徽章 |
 | 本地实时跟随 | `gh run watch <run-id> --interval 10` |
 
