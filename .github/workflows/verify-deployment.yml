@@ -1,0 +1,152 @@
+name: Verify Deployment
+
+# 部署自检 —— 一键验收「两个线上地址的产物里到底有没有带上最新配置」
+#
+# 为什么单独做一条流水线：
+#   1. 本机在国内网络，*.vercel.app 连不通（DNS 污染 / SNI 阻断），
+#      只有 GitHub Actions 的 runner（在境外）能直连 —— 自检放在这里做才准。
+#   2. Vercel 的环境变量「配好了」不等于「生效了」：
+#      改完环境变量必须重新部署，而「到底生效没有」在 Dashboard 里看不出来。
+#   3. WalletConnect projectId 这类「配没配对」的判断，本质是
+#      「产物里有没有内联这个值」——只能从线上产物反查。
+#
+# 检查项：
+#   - Vercel 项目的环境变量清单（只列 key 与 target，**不打印值**）
+#   - Vercel 生产站产物里有没有内联 projectId
+#   - GitHub Pages 产物里有没有内联 projectId
+#
+# 安全性：projectId 本身是「客户端凭据」（VITE_ 前缀会被打进公开的 bundle，
+# 谁都能在 DevTools 里看到），所以这里只做「有没有」的布尔判断，
+# 不回显值本身；Vercel token 只用于读环境变量清单，同样不回显。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: 部署自检
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # ---------------------------------------------------------------------
+      # 1) Vercel 侧：环境变量清单 + 生产站产物体检
+      # ---------------------------------------------------------------------
+      - name: 体检 Vercel 生产站
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          PROJECT_ID: ${{ secrets.VITE_WALLETCONNECT_PROJECT_ID }}
+          FALLBACK_URL: https://qwer-qwer-9def.vercel.app
+        run: |
+          set -u
+
+          # --- 环境变量清单（只列 key / target，不列 value）---
+          ENV_KEY="VITE_WALLETCONNECT_PROJECT_ID"
+          TARGETS="未查到"
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            ENVS=$(curl -sS -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v9/projects/${VERCEL_ORG_ID}/${VERCEL_PROJECT_ID}/env" || echo "")
+            TARGETS=$(printf '%s' "$ENVS" | jq -r --arg k "$ENV_KEY" \
+              '[.envs[]? | select(.key == $k) | .target[]] | if length == 0 then "未查到" else join(", ") end' 2>/dev/null || echo "查询失败")
+            if [ "$TARGETS" = "未查到" ] || [ "$TARGETS" = "查询失败" ]; then
+              # v9 接口偶尔拿不到，退回逐个 target 查询
+              TARGETS=$(printf '%s' "$ENVS" | jq -r --arg k "$ENV_KEY" \
+                '[.envs[]? | select(.key == $k) | .target[]?] | unique | join(", ")' 2>/dev/null || echo "未查到")
+              [ -z "$TARGETS" ] && TARGETS="未查到"
+            fi
+          fi
+
+          # --- 生产域名：从 API 取 alias，取不到就用兜底域名 ---
+          PROD_URL=""
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            PROD_URL=$(curl -sS -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v9/projects/${VERCEL_ORG_ID}/${VERCEL_PROJECT_ID}" \
+              | jq -r '[.alias[]? | select(startswith("https://"))] | .[0] // ""' 2>/dev/null || echo "")
+          fi
+          [ -z "$PROD_URL" ] && PROD_URL="$FALLBACK_URL"
+
+          # --- 产物体检：index.html 里找出 JS 资源，逐个看有没有内联 projectId ---
+          VERCEL_STATUS="000"
+          VERCEL_HAS_ID="❌ 未检出"
+          HTML=$(curl -sS --max-time 30 "$PROD_URL" || echo "")
+          if [ -n "$HTML" ]; then
+            VERCEL_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$PROD_URL" || echo 000)
+            for F in $(printf '%s' "$HTML" | grep -oE '/assets/[A-Za-z0-9._-]+\.js' | sort -u); do
+              if curl -sS --max-time 60 "${PROD_URL}${F}" | grep -q "$PROJECT_ID"; then
+                VERCEL_HAS_ID="✅ 已内联"
+                break
+              fi
+            done
+            if [ "$PROJECT_ID" = "" ]; then
+              VERCEL_HAS_ID="⚠️ 未配置 projectId，跳过校验"
+            fi
+          fi
+
+          {
+            echo "### 🧭 Vercel 生产站"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 生产域名 | ${PROD_URL} |"
+            echo "| HTTP | ${VERCEL_STATUS} |"
+            echo "| 产物含 projectId | ${VERCEL_HAS_ID} |"
+            echo "| 环境变量 \`${ENV_KEY}\` 生效于 | ${TARGETS} |"
+            echo ""
+            echo "> 环境变量改完必须**重新部署**才生效；target 里要有 \`production\` 才管生产站。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "vercel_status=${VERCEL_STATUS}"
+          echo "vercel_has_id=${VERCEL_HAS_ID}"
+          echo "env_targets=${TARGETS}"
+
+      # ---------------------------------------------------------------------
+      # 2) GitHub Pages 侧：产物体检（国内直连，这台 runner 也能测）
+      # ---------------------------------------------------------------------
+      - name: 体检 GitHub Pages
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          PROJECT_ID: ${{ secrets.VITE_WALLETCONNECT_PROJECT_ID }}
+        run: |
+          set -u
+          PAGES_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SITE_URL" || echo 000)
+          PAGES_HAS_ID="❌ 未检出"
+          HTML=$(curl -sS --max-time 30 "$SITE_URL" || echo "")
+          for F in $(printf '%s' "$HTML" | grep -oE '/web3/assets/[A-Za-z0-9._-]+\.js' | sort -u); do
+            if curl -sS --max-time 60 "https://${{ github.repository_owner }}.github.io${F}" | grep -q "$PROJECT_ID"; then
+              PAGES_HAS_ID="✅ 已内联"
+              break
+            fi
+          done
+          if [ "$PROJECT_ID" = "" ]; then
+            PAGES_HAS_ID="⚠️ 未配置 projectId，跳过校验"
+          fi
+
+          {
+            echo "### 🧭 GitHub Pages"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 线上地址 | [${SITE_URL}](${SITE_URL}) |"
+            echo "| HTTP | ${PAGES_STATUS} |"
+            echo "| 产物含 projectId | ${PAGES_HAS_ID} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------------------------------------------------------------------
+      # 3) 汇总判定
+      # ---------------------------------------------------------------------
+      - name: 汇总
+        run: |
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "💡 **怎么看这张表**"
+            echo ""
+            echo "| 现象 | 原因 | 处理 |"
+            echo "| --- | --- | --- |"
+            echo "| Pages ✅ / Vercel ❌ | Vercel 环境变量没配或没重新部署 | Dashboard 加变量 → 点 Redeploy → 重跑本流水线 |"
+            echo "| 两边都 ❌ | 仓库 secret 没配 | \`gh secret set VITE_WALLETCONNECT_PROJECT_ID --body \"<ID>\"\` |"
+            echo "| 两边都 ✅ 但扫码仍失败 | Reown 白名单没加全 / Relay 在国内被干扰 | 加 \`immaturekid.github.io\` 等域名，等 15 分钟 |"
+          } >> "$GITHUB_STEP_SUMMARY"
