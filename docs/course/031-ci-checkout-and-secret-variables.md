@@ -239,6 +239,55 @@ git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REP
 step 级 > job 级 > workflow 级。job 级 env 会被该 job 的**所有** step 继承，
 也是让 `vercel build` 子进程能拿到变量的前提（见上文预览部署）。
 
+## 附：action 到底是什么，代码在哪
+
+`uses: actions/checkout@v5` **不是本仓库的文件**，而是对外部仓库的引用。
+
+```yaml
+uses: actions/checkout@v5
+#      └──┬───┘ └──┬──┘ └─┬┘
+#    GitHub 官方组织  仓库名  版本 tag
+```
+
+完整地址：`github.com/actions/checkout`（tag `v5`）。
+
+`uses:` 有三种写法：
+
+```yaml
+uses: actions/checkout@v5          # ① 官方 / 第三方仓库的 action（最常用）
+uses: docker://alpine:3.8          # ② 直接跑一个 Docker 镜像
+uses: ./.github/actions/my-action   # ③ 本地 action（必须是目录，内含 action.yml）
+```
+
+**下载时机**：不是 clone 本仓库时，而是 runner 执行到那一行才现拉到
+`RUNNER_TEMP/_actions/actions/checkout/v5/`，然后执行它的入口
+（checkout 是 JS 写的，入口 `dist/index.js`）。
+
+**action 的本质 = 一个目录 + 一个 `action.yml`**：
+
+```yaml
+name: 'Checkout'
+inputs:
+  repository: { default: '' }
+  ref: { default: '' }
+  token: { default: '' }
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
+```
+
+`with:` 里的键 = 这份 `action.yml` 声明的 `inputs`。
+
+本项目用到的 5 个外部 action：
+
+| action | 作用 |
+| --- | --- |
+| `actions/checkout@v5` | 拉代码 |
+| `pnpm/action-setup@v5` | 装 pnpm（自动读根 `package.json` 的 `packageManager`） |
+| `actions/setup-node@v5` | 装 Node（`cache: pnpm` 跨 run 复用依赖缓存） |
+| `actions/upload-artifact@v7` | 上传构建产物 |
+| `actions/github-script@v8` | 在 step 里跑 JS（回写 PR 评论） |
+
 ## 小结
 
 | 问题 | 答案 |

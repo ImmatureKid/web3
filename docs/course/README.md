@@ -230,3 +230,5 @@
 - **Vercel 生产站是唯一不由 Actions 构建的部署目标，变量来自 Vercel Dashboard（031 已展开）**
 - **`GITHUB_TOKEN` 的权限由 workflow 顶部的 `permissions:` 字段限定（031 已展开）**
 - **`persist-credentials` 写入的凭据只对 origin 有效，push 到别的 remote 要在 URL 里带 token（031 已展开）**
+- **`uses: actions/checkout@v5` 是对外部仓库的引用，运行时才下载到 `_actions/`（031 已展开）**
+- **`uses:` 的三种写法：外部仓库 action / Docker 镜像 / 本地 action（031 已展开）**
