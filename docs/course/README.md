@@ -200,6 +200,7 @@
 - **Vercel 域名规律 `<project>-<team-slug>.vercel.app`，项目名被占用时会分配带后缀的真域名（026 已展开）**
 - **`vercel.json` 与 Dashboard 构建配置的优先级关系（Dashboard 会覆盖）（026 已展开）**
 - **Vercel `deployment_status` 开关关着时，commit status 仍会有 Vercel context（026 已展开）**
+- **`qwer` 临时仓库的来历（vercel.com/new 导入快照）与清理，以及 `delete_repo` scope 不在 `repo` 里（026 已展开）**
 - **境内访问境外静态站的免备案方案：自定义域名 / EdgeOne Pages / 国内 CDN 的取舍（027 已展开）**
 - **EdgeOne Pages 自带域名在境内返回 401 的官方口径（027 已展开）**
 - **GitHub Pages 挂仓库子路径时，`base` 与 `basename` 必须同步改（027 已展开）**

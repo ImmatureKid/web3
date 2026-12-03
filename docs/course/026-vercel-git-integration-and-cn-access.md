@@ -187,6 +187,41 @@ GET /commits/main/status → 1 条，context = "Vercel"   （写了 commit statu
 | 行情源 / RPC 覆盖 | ✅ 本地可配 | 只能靠后台配 |
 | WalletConnect | 需本地 `.env` | 需 Vercel Environment Variables |
 
+### 六、`qwer` 临时仓库的由来与清理
+
+`ImmatureKid/qwer` 这个仓库看起来莫名其妙（域名里带 qwer、仓库名也叫 qwer），来历如下：
+
+| 时间 | 发生了什么 |
+| --- | --- |
+| 2026-12-02 06:58 | 在 <https://vercel.com/new> 上导入项目，Vercel 问「放哪个 GitHub 仓库」，于是**新建了一个 `qwer` 仓库**并把当时的代码快照推了进去（唯一一条 commit：`Initial commit / Created from https://vercel.com/new`，committer 是 `Vercel Commit`） |
+| 之后 | 代码继续在 `ImmatureKid/web3` 里演进，Vercel 的 Git 集成也**改连到了 `web3`**（就是上面「坑 3」那次 Disconnect → 用现有项目重连） |
+| 现在 | `qwer` 仓库就是个**没人再用的孤儿快照**，随时可以删 |
+
+**实测验证它确实是子集**（删之前先对两个仓库的文件树做差集）：
+
+```
+qwer files=158   main files=179
+ONLY_IN_QWER=0      ← qwer 里的每个文件在主仓库里都有
+```
+
+所以删掉它**不会丢任何代码**。
+
+**删除对 Vercel 的影响：无。** 因为：
+
+- Vercel 的 Git 集成指向的是 `ImmatureKid/web3`，不监听 `qwer`；
+- Vercel 的**项目名**和**团队 slug** 存在 Vercel 侧（`project = qwer`、`team-slug = qwer-9def`），
+  跟 GitHub 上那个同名仓库毫无关系——删了仓库，生产域名 `qwer-qwer-9def.vercel.app` **一个字都不会变**。
+
+**怎么删：**
+
+- 网页端：`https://github.com/ImmatureKid/qwer/settings` → 底部 **Danger Zone** → **Delete this repository** → 输入 `qwer` 确认。
+- API：`DELETE /repos/{owner}/{repo}`，但需要 **`delete_repo` scope**。
+
+> ⚠️ **classic PAT 的 `repo` scope 不包含删除仓库的权限**。用只勾了 `repo` 的 token 调 DELETE 会得到
+> `403 {"message":"Must have admin rights to Repository."}`——报错文案说的是「需要 admin 权限」，
+> 但实际上仓库权限已经是 admin（`permissions.admin = true`），真正缺的是 **scope**。
+> `gh secret list` / `gh api -i user` 的 `X-OAuth-Scopes` 头能直接看到当前 token 有哪些 scope。
+
 ---
 
 ## 注意事项 / 坑
@@ -235,6 +270,13 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，
 所以 `/assets/xxx.js` 会优先命中真实文件，`/login` 这种 SPA 路由才回退到 `index.html`。
 顺序反了会导致所有 JS 404。
 
+**坑 9：删仓库需要的 `delete_repo` scope 不在 `repo` 里。**
+
+`DELETE /repos/{owner}/{repo}` 报 `403 Must have admin rights to Repository.` 时，先看仓库的
+`permissions.admin` 是不是 `true`——是 `true` 还报错，那就是 **scope 不够**：
+classic PAT 勾了 `repo` 也不含删除仓库（那是单独的 `delete_repo`）。
+最快的办法是走网页端 Danger Zone；或者新建一个勾上 `delete_repo` 的 classic PAT 调 API。
+
 ---
 
 ## 小结
@@ -246,3 +288,4 @@ Vercel 的 `rewrites` 在**文件系统检查之后**才生效，
 | 生产域名怎么确定？ | `Dashboard → Deployments` 最新那条显示的地址；规律是 `<project>-<team-slug>.vercel.app` |
 | 国内连不上怎么办？ | 是网络干扰不是部署问题。自己看 → 直接本地 `pnpm dev`；要线上直连 → 自定义域名或 EdgeOne Pages |
 | 构建配置放哪？ | 放仓库 `vercel.json`，跟着代码走；Dashboard 里的同名设置会覆盖它，要保持一致 |
+| `qwer` 仓库能删吗？ | 能。它只是 `vercel.com/new` 导入时留下的代码快照（158 个文件全是主仓库的子集），且 Vercel Git 集成早已改连 `web3`——删掉不影响自动部署，也不影响 `qwer-qwer-9def.vercel.app` 这个域名 |
