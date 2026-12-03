@@ -225,6 +225,40 @@ PowerShell 5.1 的 `-Encoding UTF8` 会写 **UTF-8 BOM**（`EF BB BF`）。写�
 
 `VITE_` 前缀 = 内联进 bundle，任何人打开 DevTools 都能看到。这是**设计如此**（客户端凭据），所以别指望「藏起来」，靠 Allowlist 限制使用方。
 
+### 坑 11：Deploy workflow 成功 ≠ 线上已更新
+
+GitHub Pages 是**两段式**部署：
+
+1. `Deploy GitHub Pages`（本仓库的 workflow）—— 构建 + 调 `deploy-pages` 上传产物，**这一步 success 只代表产物上传了**
+2. `pages build and deployment`（GitHub 内部的 run）—— 真正发布到 CDN，**这一步完成才代表线上生效**
+
+本项目实测踩到：workflow 47s 就 success 了，但紧接着 curl 线上拿到的还是**旧产物**（`index-B2kZkQ_j.js`）。等第二个 run 跑完再验，文件名变成 `index-Dfo122Ux.js`，ID 就在里面。
+
+> 结论：验证线上产物前，先确认 `pages build and deployment` 那个 run 也 completed；或者干脆等 1-2 分钟再验。另外 CDN 有缓存，改完后别立刻怀疑「没生效」。
+
+### 坑 12：GitHub Secret 的值读不回来，所以 Vercel 那侧只能手动配
+
+GitHub Actions 的 secret **只能写、不能读**（API 和 `gh` 都拿不到明文，只能看到名字和更新时间）。所以：
+
+- ✅ 能做：`gh secret set VITE_WALLETCONNECT_PROJECT_ID --body "<ID>"`（一步到位，本项目实测可用）
+- ❌ 不能做：用仓库里的 secret 自动去写 Vercel 环境变量（`VERCEL_TOKEN` 的值读不出来）
+- 绕法：① Vercel Dashboard 手动加（三个环境全勾）② 或者在 `preview-deploy.yml` 里把变量提到 **job 级 env**，这样 `vercel build` 会继承进程环境变量 → 预览环境自动带上
+
+本项目已做 ②。但 Vercel 的 **Git 集成**（推 main 自动部署生产站）走的是 Vercel 侧的构建环境，**必须在 Dashboard 里配**才能带上 ID。
+
+## 本项目实测记录（2026-12-03）
+
+已经用一个真实 ID 跑通了整条链路（具体 ID 不在文档里明文记录，它本来就会打进公开的前端 bundle）：
+
+| 层 | 结果 |
+| --- | --- |
+| 本地构建 | `pnpm build --force` 后产物 `assets/index-*.js` 能搜到 ID ✅ |
+| GitHub Pages | 线上 `index-Dfo122Ux.js` 能搜到 ID ✅ |
+| GitHub Secret | `gh secret set` 写入成功，`gh secret list` 能看到名字和更新时间 ✅ |
+| 预览流水线 | `preview-deploy.yml` 改成 job 级 env 后，`vercel build` 也能拿到变量 ✅ |
+| Vercel 生产站 | ⏳ 待办：需在 Dashboard 加环境变量（Git 集成部署不读 GitHub Secret） |
+| Reown 白名单 | ⏳ 待办：需在 Dashboard 手动加 3 个域名（且 15 分钟后才生效） |
+
 ## 小结
 
 1. **申请**：`dashboard.reown.com` → Create Project → 32 位十六进制 Project ID（免费）。
