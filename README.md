@@ -503,10 +503,15 @@ Reown Dashboard → 你的 Project → **Project Domains** → **Configure Domai
 | --- | --- |
 | `immaturekid.github.io` | GitHub Pages（国内直连地址） |
 | `qwer-qwer-9def.vercel.app` | Vercel 生产站 |
-| `*.vercel.app` | Vercel 预览环境（域名每次都变，通配一次搞定） |
+| `*.vercel.app` | 两段标签的 vercel 域名 |
+| `*.*.vercel.app` | Vercel 预览环境（域名每次都变，三段标签） |
 
 > `localhost` **不用加**——官方规定本地 origin 永远允许。
 > 白名单格式是 `[scheme://]<hostname[:port]`：**不带 scheme 更宽松**（http 和 https 都允许）；hostname 必须精确匹配；**改完 15 分钟生效**，别加完立刻断定没用。
+>
+> ⚠️ **通配符按「标签」匹配，一个 `*` 只顶一个完整标签**（用 `.` 分段，连字符不分段）。
+> Vercel 生产域名是两段标签、预览域名是三段标签，所以**上面两条规则缺一不可**——
+> 只写 `*.vercel.app` 会漏掉预览环境。
 
 #### 验证是否生效
 
