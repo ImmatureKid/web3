@@ -298,6 +298,26 @@ CI 流水线固定五道闸门：`check:deps → typecheck → lint → test →
 > 验收要看**内容**（`id="root"` 在不在）而不是状态码。
 > 详见 [笔记 028](docs/course/028-ci-visualization-job-summary-and-deployment-card.md)。
 
+### 变量是怎么进到产物里的
+
+CI 里配了 Secret，**不等于**构建脚本能读到 —— 中间要穿过四道闸门，缺一道就静默失效：
+
+```
+Secret  →  workflow 的 env:  →  turbo.json 的 tasks.build.env  →  Vite 构建期替换 import.meta.env
+```
+
+| 平台 | 代码从哪来 | 构建在哪跑 | 变量从哪来 |
+| --- | --- | --- | --- |
+| GitHub Pages | Actions checkout | Actions runner | 仓库 Secret |
+| Vercel 预览 | Actions checkout | Actions runner（`vercel build`） | 仓库 Secret |
+| **Vercel 生产** | **Vercel Git 集成自己拉** | **Vercel 的构建服务器** | **Vercel Dashboard 环境变量** |
+| EdgeOne | Actions checkout | Actions runner | 仓库 Secret |
+
+> ⚠️ Vercel 生产站是**唯一不由 Actions 构建**的部署目标，
+> 所以 GitHub Secret 里的 `VITE_WALLETCONNECT_PROJECT_ID` **不会**自动出现在那里 —— 必须手动去 Dashboard 配。
+> 这正是「projectId 三处注入」的由来。
+> 完整原理与 8 个坑见 [笔记 031](docs/course/031-ci-checkout-and-secret-variables.md)。
+
 ---
 
 ## 核心功能

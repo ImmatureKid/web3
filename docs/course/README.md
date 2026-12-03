@@ -54,6 +54,7 @@
 | 028 | [流水线进度可视化——Job Summary 验收面板、Environment 部署卡片与本地实时跟随](./028-ci-visualization-job-summary-and-deployment-card.md) | `.github/workflows/deploy-github-pages.yml`、`preview-deploy.yml` | 中等 |
 | 029 | [WalletConnect projectId 怎么配——从申请到本地、CI、线上三处落地](./029-walletconnect-projectid-setup-guide.md) | `packages/web3-core/src/config/wagmi.ts`、`turbo.json`、`.github/workflows/` | 中等 |
 | 030 | [一键体检两处线上部署——部署自检流水线与环境变量的「配没配对」](./030-deployment-self-check-workflow.md) | `.github/workflows/verify-deployment.yml` | 中等 |
+| 031 | [流水线怎么拿到代码和各平台变量的](./031-ci-checkout-and-secret-variables.md) | `.github/workflows/` | 中等 |
 
 ---
 
@@ -223,3 +224,9 @@
 - **turbo 2.11 的 env inference：源码静态扫描会自动放行 `import.meta.env.X`（029 已展开）**
 - **`turbo.json` 的 `tasks.build.env` 同时决定变量透传与缓存哈希（029 已展开）**
 - **Vite 的 envDir = 跑 vite 的包目录，monorepo 里 `.env` 必须放 app 包下（029 已展开）**
+- **`actions/checkout` 拉的是 PR 的 merge commit，不是 PR 分支自己的 commit（031 已展开）**
+- **变量进到前端产物要穿四道闸门：Secret → workflow env → turbo 白名单 → Vite 构建期替换（031 已展开）**
+- **Secret 不会自动变成环境变量，必须在 `env:` 里显式映射（031 已展开）**
+- **Vercel 生产站是唯一不由 Actions 构建的部署目标，变量来自 Vercel Dashboard（031 已展开）**
+- **`GITHUB_TOKEN` 的权限由 workflow 顶部的 `permissions:` 字段限定（031 已展开）**
+- **`persist-credentials` 写入的凭据只对 origin 有效，push 到别的 remote 要在 URL 里带 token（031 已展开）**
