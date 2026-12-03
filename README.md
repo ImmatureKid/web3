@@ -497,15 +497,16 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 
 #### 3. 把域名加进白名单
 
-Reown Dashboard → 你的 Project → **Domains** → 逐个添加（只写 host，不带 `https://`）：
+Reown Dashboard → 你的 Project → **Project Domains** → **Configure Domains** → 逐个添加（只写 host，不带 `https://`、不带路径）：
 
 | 域名 | 对应场景 |
 | --- | --- |
-| `localhost` | 本地开发 `http://localhost:5173` |
 | `immaturekid.github.io` | GitHub Pages（国内直连地址） |
 | `qwer-qwer-9def.vercel.app` | Vercel 生产站 |
+| `*.vercel.app` | Vercel 预览环境（域名每次都变，通配一次搞定） |
 
-> 预览环境每次部署域名都变（`xxx-xxx-abc123.vercel.app`），要么在 Vercel 里固定一个预览域名，要么在 Dashboard 里按面板支持情况加通配规则。
+> `localhost` **不用加**——官方规定本地 origin 永远允许。
+> 白名单格式是 `[scheme://]<hostname[:port]`：**不带 scheme 更宽松**（http 和 https 都允许）；hostname 必须精确匹配；**改完 15 分钟生效**，别加完立刻断定没用。
 
 #### 验证是否生效
 

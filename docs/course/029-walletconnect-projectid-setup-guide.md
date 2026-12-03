@@ -138,14 +138,31 @@ TASK=@web3/dapp#build
 
 #### 第 3 步：加域名白名单
 
-Reown Dashboard → 你的 Project → **Domains** → 逐个添加（只写 host，不带 `https://`、不带路径）：
+Reown Dashboard → 你的 Project → **Project Domains** → **Configure Domains** → 逐个添加。
+
+**格式规则**（官方 Relay 文档）：`[scheme://]<hostname[:port]`
+
+| 写法 | 效果 |
+| --- | --- |
+| `example.com` | 同时允许 `http://example.com` 与 `https://example.com`（**不带 scheme 更宽松**，本项目用这个） |
+| `https://example.com` | 只允许 https |
+| `*.vercel.app` | 允许任意单标签子域（Vercel 预览域名 `xxx-hash.vercel.app` ✅） |
+| `localhost` / `127.0.0.1` | **官方规定永远允许**，不需要手动加 |
+
+> 两条容易踩的规则：
+> ① hostname **必须精确匹配**（`example.com` 不包含 `www.example.com`）；通配符只能用在**整个标签**上，`www-*.example.com` 是无效写法。
+> ② **白名单更新需要 15 分钟生效**——加完域名别立刻断定「配了没用」。
+
+本项目要加的：
 
 | 域名 | 对应场景 |
 | --- | --- |
-| `localhost` | 本地开发 `http://localhost:5173` |
 | `immaturekid.github.io` | GitHub Pages（国内直连地址） |
 | `qwer-qwer-9def.vercel.app` | Vercel 生产站 |
-| 预览域名 | 每次部署都变（`xxx-xxx-abc123.vercel.app`）→ 在 Vercel 里固定预览域名，或按 Dashboard 支持情况加通配规则 |
+| `*.vercel.app` | Vercel 预览环境（域名每次都变，用通配一次搞定） |
+| ~~`localhost`~~ | 本地开发——**官方规定永远允许，无需添加** |
+
+> ⚠️ 只写 host，**不要写路径**。GitHub Pages 明明是 `https://immaturekid.github.io/web3/`，白名单里填的仍是 `immaturekid.github.io`。
 
 ### 怎么验证生效
 
@@ -178,13 +195,33 @@ Vite 的 `envDir` 默认 = 跑 vite 的包目录。放根目录的话，app 读�
 
 填 `https://immaturekid.github.io/web3/` 会不匹配。要填 `immaturekid.github.io`。GitHub Pages 是子路径部署，但白名单认的是 host。
 
-### 坑 6：PowerShell 里改 JSON 文件别用 `Set-Content -Encoding UTF8`
+### 坑 6：白名单改完 15 分钟才生效
+
+官方 Relay 文档明确写：allowlist 的更新需要 **15 分钟**才能生效。改完域名立刻去测，很可能还是报 “not authorized”，别误以为格式写错了。
+
+### 坑 7：报错码能区分「三种不同的错」
+
+官方 Relay 错误码：
+
+| 错误码 | 含义 | 典型原因 |
+| --- | --- | --- |
+| `401` | Project ID 不存在 / JWT 过期 | ID 抄错，或用了已删除项目的 ID |
+| `403` | 存在但无效 | ID 填了随机值（笔记 018 实测），或 origin 不在 allowlist |
+| `1013` | 请求过多 | 配额超了（个人项目很少碰到） |
+
+RainbowKit / AppKit 侧的 `APKT002 Invalid App Configuration` 则明确写着 *The origin isn't in your allowlist*。
+
+### 坑 8：配好了也可能连不上——Relay 服务端在国内被干扰
+
+笔记 018 实测过：`relay.walletconnect.com` 在国内被 DNS 污染（解析到 Dropbox 的 IP 段）。projectId 配对了、域名也加白了，但手机扫码依然可能连不上——**这跟配置无关，是网络问题**。判断方法：手机上开代理能连上，就是网络干扰。
+
+### 坑 9：PowerShell 里改 JSON 文件别用 `Set-Content -Encoding UTF8`
 
 PowerShell 5.1 的 `-Encoding UTF8` 会写 **UTF-8 BOM**（`EF BB BF`）。写进 `turbo.json` / `package.json` 这类 JSON 后，turbo / npm 会解析失败（表现为构建突然失败、日志里报 JSON 解析错误）。安全做法：用编辑工具改，或用 `Set-Content -Encoding utf8NoBOM`（PS 7+）。
 
 > 本次就踩了这个坑：临时改 `turbo.json` 做对照实验时写入 BOM，构建直接中断、`dist` 被清空。**做实验前先备份**。
 
-### 坑 7：`projectId` 会公开在产物里
+### 坑 10：`projectId` 会公开在产物里
 
 `VITE_` 前缀 = 内联进 bundle，任何人打开 DevTools 都能看到。这是**设计如此**（客户端凭据），所以别指望「藏起来」，靠 Allowlist 限制使用方。
 
@@ -192,7 +229,7 @@ PowerShell 5.1 的 `-Encoding UTF8` 会写 **UTF-8 BOM**（`EF BB BF`）。写�
 
 1. **申请**：`dashboard.reown.com` → Create Project → 32 位十六进制 Project ID（免费）。
 2. **填值**：本地 `apps/web3-dapp/.env.local` / GitHub Secret / Vercel 环境变量，**三处都要填**才算全平台可用。
-3. **加白名单**：`localhost` + `immaturekid.github.io` + Vercel 域名（本项目专用，不是通用清单）。
+3. **加白名单**：`immaturekid.github.io` + `qwer-qwer-9def.vercel.app` + `*.vercel.app`（本项目专用清单，不是通用清单；`localhost` 官方规定永远允许，不用加）。
 4. **仓库侧已就绪**：`turbo.json` 白名单 + 两条流水线注入都已加好，**拿到 ID 直接填，不用改代码**。
 5. **验证**：产物里搜得到 ID + 右上角 chip 消失 + 弹窗多出「移动端 / 扫码」分组。
 6. **两个易错点**：`.env` 位置（app 目录）、`turbo.json` 的 env 声明（否则缓存不感知变量变化）。
