@@ -212,6 +212,29 @@ POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies
 
 `curl.exe -d '{...}'` 会被 PowerShell 吃引号导致 `400 Problems parsing JSON`；改用 `Invoke-RestMethod` + `ConvertTo-Json`。同理 `PATCH` 的 body 建议用**单引号包裹的原始 JSON 字符串**，避免 `ConvertTo-Json` 把布尔值变成字符串。
 
+### 坑 8：`gh run view` 的 ANNOTATIONS 段会报「Node.js 20 is deprecated」
+
+流水线成功，但 run 页面的 Annotations 里挂着一黄条：
+
+```
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being
+  forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4,
+  pnpm/action-setup@v4
+```
+
+注意这里的 Node 20 指的是 **action 自身的 runtime**，不是我们装的 Node 版本。GitHub runner 已停止支持 node20 runtime，会强制把它抬到 node24。
+
+判断某个 action 版本跑在什么 runtime 上，看它 `action.yml` 里的 `using:` 字段：
+
+```bash
+curl -s https://raw.githubusercontent.com/actions/checkout/v4/action.yml | grep using:   # node20
+curl -s https://raw.githubusercontent.com/actions/checkout/v5/action.yml | grep using:   # node24
+```
+
+实测结果：`checkout` 与 `pnpm/action-setup` 的 v4→v5 就是 node20→node24 的分界；`setup-node` 是 composite action，`action.yml` 里没有 `using:` 字段，要看它的 release note。
+
+本项目把 `deploy-github-pages.yml` 与 `deploy-edgeone.yml` 的 v4 升到 v5（与 `ci.yml` / `preview-deploy.yml` 对齐）后，告警消失。**顺带说明**：`actions/upload-artifact` v7、`actions/github-script` v8 本来就是 node24，不需要动。
+
 ## 小结
 
 1. **「实时过程」不用自己造**：run 页面的步骤时间轴和实时日志是平台自带的，够用。
@@ -219,6 +242,6 @@ POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies
 3. **`environment:` 是拿「Deployed to」卡片的方式**，但它自带分支准入；`main` 不在白名单里会让 job **在第一步就被拒**，run 页面 0 个 step。
 4. **`secrets` 不能写在 step 的 `if` 里**，那会让整个 workflow 文件校验失败，表现为 0 秒、无 step、run 名字变成文件路径的空白 run。
 5. **run 名字变成文件路径 = 文件没解析成功**，这是最快的排障信号，别去查业务逻辑。
-6. **本地调试用 `gh run watch`**，Windows 上注意 `gh.exe` 的绝对路径和 `GH_TOKEN` 传参方式。
+6. **本地调试用 `gh run watch`**，Windows 上注意 `gh.exe` 的绝对路径和 `GH_TOKEN` 传参方式（`gh run watch` 官方注明不支持 fine-grained PAT，因为拿不到 `checks:read`）。
 
 > 相关笔记：[027（国内可直连托管选型与 GitHub Pages 子路径部署）](./027-cn-accessible-static-hosting-and-github-pages.md)、[024（预览部署流水线）](./024-preview-deploy-vercel-github-actions.md)、[026（Vercel Git 集成与国内访问）](./026-vercel-git-integration-and-cn-access.md)
