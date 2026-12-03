@@ -237,19 +237,59 @@ RainbowKit / AppKit 侧的 `APKT002 Invalid App Configuration` 则明确写着 *
 
 ### 坑 10：配好了也可能连不上——Relay 服务端在国内被干扰
 
-笔记 018 实测过：`relay.walletconnect.com` 在国内被 DNS 污染（解析到 Dropbox 的 IP 段）。projectId 配对了、域名也加白了，但手机扫码依然可能连不上——**这跟配置无关，是网络问题**。判断方法：手机上开代理能连上，就是网络干扰。
+笔记 018 实测过：`relay.walletconnect.com`（注意是 `.com`）在国内被 DNS 污染（解析到 Dropbox 的 IP 段）。projectId 配对了、域名也加白了，但手机扫码依然可能连不上——**这跟配置无关，是网络问题**。判断方法：手机上开代理能连上，就是网络干扰。
 
-### 坑 11：PowerShell 里改 JSON 文件别用 `Set-Content -Encoding UTF8`
+> 2026-12-03 补测（线上 Pages 实测）：本项目实际用的是 `relay.walletconnect.org`（`.org`）。
+> 本机 `nslookup relay.walletconnect.org` 解析出 `18.143.11.80 / 13.250.209.155 / 3.1.236.148`
+> ——都是 AWS 亚太（新加坡）的正常 IP，**并没有被污染**；但 WebSocket 握手仍然以
+> `close code=1006, wasClean=false` 失败，且 `fetch` 直接 `Failed to fetch`（对照 `api.binance.com` 也一样不通）。
+>
+> 结论：`.org` 这次栽的不是「DNS 污染」，而是**IP 段被阻断/限速**（笔记 026 表格里的第三种手段）。
+> 两个域名的表现不同，所以**排查时要先 `nslookup` 看清解析结果，再判断是哪一种干扰**，
+> 不要一律归因于 DNS 污染。
+
+**但要分清「白名单问题」和「网络问题」**——两者的报错形态完全不同：
+
+| 现象 | 判定 |
+| --- | --- |
+| WebSocket `close code=1006` / 连接超时，**连 HTTP 握手响应都没拿到** | **网络干扰**（relay 被墙），白名单和 projectId 都没问题 |
+| 握手返回 `403` / 客户端报 `Unauthorized` / `not been authorized` | **白名单问题**（当前 origin 未授权） |
+| `401` | projectId 不存在或 JWT 过期 |
+| appkit config 接口返回 `403` | projectId 无效 |
+
+> **1006 是关键判据**：它意味着连接在 TCP/TLS 层就被粗暴断开，
+> 请求根本没到达 Reown 的鉴权逻辑 —— 所以不可能是白名单问题。
+
+### 坑 11：projectId 有效性有一个「一秒验证」的办法
+
+不用开浏览器、不用配对，直接打这个接口：
+
+```
+GET https://api.web3modal.org/appkit/v1/config?projectId=<你的ID>
+```
+
+| 返回 | 含义 |
+| --- | --- |
+| `200` + JSON（带 swap / activity 等 features 列表） | **projectId 真实有效** |
+| `403 Forbidden` | projectId 无效 / 不存在 |
+
+本项目实测：真实 ID → `200`；把 ID 换成 `0000…` → `403`。
+这就是一个现成的「有效性对照组」，能立刻把「ID 没配对」和「网络连不上」区分开。
+
+> 注意：这个接口走 **HTTP**（不是 WebSocket），所以在国内网络通常能通。
+> 正是这一点让它能成为诊断工具 —— **连 relay 失败时，用它证明 ID 本身没问题**。
+
+### 坑 12：PowerShell 里改 JSON 文件别用 `Set-Content -Encoding UTF8`
 
 PowerShell 5.1 的 `-Encoding UTF8` 会写 **UTF-8 BOM**（`EF BB BF`）。写进 `turbo.json` / `package.json` 这类 JSON 后，turbo / npm 会解析失败（表现为构建突然失败、日志里报 JSON 解析错误）。安全做法：用编辑工具改，或用 `Set-Content -Encoding utf8NoBOM`（PS 7+）。
 
 > 本次就踩了这个坑：临时改 `turbo.json` 做对照实验时写入 BOM，构建直接中断、`dist` 被清空。**做实验前先备份**。
 
-### 坑 12：`projectId` 会公开在产物里
+### 坑 13：`projectId` 会公开在产物里
 
 `VITE_` 前缀 = 内联进 bundle，任何人打开 DevTools 都能看到。这是**设计如此**（客户端凭据），所以别指望「藏起来」，靠 Allowlist 限制使用方。
 
-### 坑 13：Deploy workflow 成功 ≠ 线上已更新
+### 坑 14：Deploy workflow 成功 ≠ 线上已更新
 
 GitHub Pages 是**两段式**部署：
 
@@ -260,7 +300,7 @@ GitHub Pages 是**两段式**部署：
 
 > 结论：验证线上产物前，先确认 `pages build and deployment` 那个 run 也 completed；或者干脆等 1-2 分钟再验。另外 CDN 有缓存，改完后别立刻怀疑「没生效」。
 
-### 坑 14：GitHub Secret 的值读不回来，所以 Vercel 那侧只能手动配
+### 坑 15：GitHub Secret 的值读不回来，所以 Vercel 那侧只能手动配
 
 GitHub Actions 的 secret **只能写、不能读**（API 和 `gh` 都拿不到明文，只能看到名字和更新时间）。所以：
 
@@ -280,8 +320,29 @@ GitHub Actions 的 secret **只能写、不能读**（API 和 `gh` 都拿不到�
 | GitHub Pages | 线上 `index-Dfo122Ux.js` 能搜到 ID ✅ |
 | GitHub Secret | `gh secret set` 写入成功，`gh secret list` 能看到名字和更新时间 ✅ |
 | 预览流水线 | `preview-deploy.yml` 改成 job 级 env 后，`vercel build` 也能拿到变量 ✅ |
-| Vercel 生产站 | ⏳ 待办：需在 Dashboard 加环境变量（Git 集成部署不读 GitHub Secret） |
-| Reown 白名单 | ⏳ 待办：需在 Dashboard 手动加 3 个域名（且 15 分钟后才生效） |
+| Vercel 生产站 | ✅ 已完成：环境变量三个 target 全配（development / preview / production），生产站产物已内联 ID |
+| Reown 白名单 | ✅ 已加：`immaturekid.github.io`、`qwer-qwer-9def.vercel.app`、`*.vercel.app`、`*.*.vercel.app` |
+
+### 三、浏览器端实测（2026-12-03，线上 GitHub Pages）
+
+用浏览器打开 `https://immaturekid.github.io/web3/` 实际点了一遍：
+
+| 检查项 | 结果 |
+| --- | --- |
+| 右上角「未配置 WalletConnect ID」chip | ✅ **不出现**（说明 projectId 已注入） |
+| 弹窗里「移动端 / 扫码」分组 | ✅ **存在**（该分组只在 `hasRealProjectId === true` 时注册） |
+| 点击后是否出二维码 | ❌ **没出**，按钮卡在 loading |
+| 底层报错 | `Subscribing to <topic> failed, please try again` |
+| `GET api.web3modal.org/appkit/v1/config?projectId=<真实ID>` | **200**（ID 真实有效） |
+| 同接口 + 伪造 ID `0000…` | **403**（对照实验，证明前一个 200 不是假阳性） |
+| `wss://relay.walletconnect.org` 握手 | ❌ `close code=1006, wasClean=false`，**无 HTTP 响应** |
+
+**结论：配置层面全部正确，卡住的是网络。** 二维码出不来的原因是
+relay 的 WebSocket 在国内被干扰（1006 = 连接层被粗暴断开，请求没到鉴权逻辑），
+而不是白名单或 projectId 的问题。在能直连 relay 的网络（境外服务器 / 代理）下即可正常扫码。
+
+> 这一轮的验证方法值得记住：**先打 HTTP 接口证明 ID 有效，再看 WebSocket 的错误码区分网络与白名单**，
+> 两者都是「排除了才会信」的证据，而不是靠猜。
 
 ## 小结
 
