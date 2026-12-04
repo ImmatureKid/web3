@@ -58,6 +58,7 @@
 | 032 | [Secrets 从哪来——三级作用域、加密存储与注入机制](./032-secrets-origin-scope-and-injection.md) | `.github/workflows/`、`gh secret` | 中等 |
 | 033 | [点击移动端钱包报 `RangeError: invalid border=0`——上游依赖不兼容](./033-cuer-qr-border-rangeerror-fix.md) | `package.json`（pnpm.overrides） | 中等 |
 | 034 | [中英文切换怎么加——自研 i18n + 复用 RainbowKit 的 locale](./034-i18n-self-built-bilingual-switch.md) | `packages/web3-core/src/i18n/`、`Header.tsx`、`RainbowKitLocaleProvider.tsx` | 较难 |
+| 035 | [登录与交易流程图——SIWE 登录、ERC-20 交易、ERC-4337 交易的完整链路](./035-login-and-transaction-flowcharts.md) | `useSiweAuth.ts`、`siwe.ts`、`useToken.ts`、`useAaFlow.ts`、`aaBundler.ts` | 中等 |
 
 ---
 
@@ -250,3 +251,7 @@
 - **RainbowKit 的 `locale` prop 运行时改动即生效（`I18nProvider` 内部 `useEffect` + `setLocale`）（034 已展开）**
 - **RainbowKit 钱包分组标题 `rkDetails.groupName` 的运行时改写，与「不重建 wagmi config」的理由（034 已展开）**
 - **zustand `persist` 在 storage 缺失时的降级行为，与自建内存 storage 的必要性（034 已展开）**
+- **三类流程骨架的分野：签明文消息（SIWE）/ 签交易（ERC-20）/ 签 userOpHash（ERC-4337）（035 已展开）**
+- **服务端验签的校验顺序：便宜的字符串比较在前，密码学验签在后（035 已展开）**
+- **链上写操作的三段式骨架：请求签名 → 拿到凭证 → 等回执判成败（035 已展开）**
+- **ERC-4337 的签名对象是 userOpHash，所以估 Gas 必须排在签名前（035 已展开）**

@@ -184,7 +184,7 @@ web3/
 │   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
 │   └── course/                 # 学习笔记（问题 → 解答 → 原理）
 │       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-│       └── 001-react-strict-mode.md … 034-i18n-self-built-bilingual-switch.md
+│       └── 001-react-strict-mode.md … 035-login-and-transaction-flowcharts.md
 │
 ├── scripts/
 │   └── check-deps.mjs           # 依赖声明自检 + 单例包未分裂（防「本地绿、CI 红」）
@@ -467,6 +467,25 @@ const { t, locale, toggleLocale } = useI18n()
 ```
 
 > 完整原理与 10 个坑见 [笔记 034](./docs/course/034-i18n-self-built-bilingual-switch.md)。
+
+### 8. 关键流程图速查
+
+项目里其实只有**三种流程骨架**，看懂它们就看懂了所有跟链上交互的代码：
+
+| 流程 | 签什么 | 谁广播 | 消耗 Gas | 图 |
+| --- | --- | --- | --- | --- |
+| SIWE 签名登录 | 一条明文消息 | 没人（离线签名） | **0** | [笔记 035](./docs/course/035-login-and-transaction-flowcharts.md) |
+| ERC-20 交易 | 一笔交易（calldata） | 钱包 / RPC 节点 | 有 | 同上 |
+| ERC-4337 交易 | 一个 UserOperation | Bundler 代发 | 有（可 Paymaster 代付） | 同上 |
+
+```mermaid
+flowchart LR
+    L1["签明文消息"] --> L2["服务端验签"] --> L3["会话 token"]
+    T1["签交易"] --> T2["广播"] --> T3["等回执"]
+    A1["签 userOpHash"] --> A2["Bundler 代发"] --> A3["等回执"]
+```
+
+> 笔记 035 里有 **8 张 Mermaid 图**：登录时序图、登录状态机、服务端验签校验顺序、ERC-20 交易流程、写操作三段式骨架、4337 六步流程、模拟 Bundler 的校验顺序、三图对照。
 
 ---
 
