@@ -1,9 +1,11 @@
 import { useOrderBook } from '@web3/core/hooks/useMarketData'
+import { useI18n } from '@web3/core/i18n'
 import { formatFixed, formatPrice } from '@web3/core/lib/format'
 import { Panel, Skeleton, Tnum } from '@web3/ui'
 
 /** 盘口深度（买盘 / 卖盘） */
 export default function OrderBook({ symbol }: { symbol: string }) {
+  const { t } = useI18n()
   const { data, isLoading } = useOrderBook(symbol)
   const book = data?.data
 
@@ -28,16 +30,16 @@ export default function OrderBook({ symbol }: { symbol: string }) {
   return (
     <Panel as="section" className="flex h-full flex-col">
       <Panel.Header as="header">
-        <span>盘口</span>
+        <span>{t('market.orderBook')}</span>
         <span className="text-[11px] font-normal text-app-muted">
-          {data?.source === 'mock' ? '模拟数据' : '实时'}
+          {data?.source === 'mock' ? t('market.mockData') : t('market.live')}
         </span>
       </Panel.Header>
 
       <div className="grid grid-cols-3 px-3 py-1.5 text-[11px] text-app-muted">
-        <span>价格</span>
-        <span className="text-right">数量</span>
-        <span className="text-right">累计</span>
+        <span>{t('market.price')}</span>
+        <span className="text-right">{t('market.amount')}</span>
+        <span className="text-right">{t('market.total')}</span>
       </div>
 
       <div className="flex-1 overflow-hidden">
@@ -58,7 +60,7 @@ export default function OrderBook({ symbol }: { symbol: string }) {
 
             {/* 中间价 */}
             <div className="my-1 flex items-center justify-between border-y border-app-border bg-app-panel-2 px-3 py-1.5">
-              <span className="text-[11px] text-app-muted">中间价</span>
+              <span className="text-[11px] text-app-muted">{t('market.midPrice')}</span>
               <Tnum className="text-sm font-semibold text-app-text">
                 {formatPrice(midPrice)}
               </Tnum>

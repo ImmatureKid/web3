@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchKlines } from '../api/market'
+import { t } from '../i18n'
 import { generateKlines } from '../lib/mock'
 import type { Timeframe } from '../types/market'
 
@@ -16,7 +17,7 @@ export function useKlines(symbol: string, timeframe: Timeframe, limit = 300) {
     placeholderData: () => ({
       data: generateKlines(symbol, timeframe, limit),
       source: 'mock' as const,
-      reason: '正在获取实时行情...',
+      reason: t('market.fetching'),
     }),
     staleTime: 30_000,
     refetchOnWindowFocus: false,

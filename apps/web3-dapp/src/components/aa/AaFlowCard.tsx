@@ -1,39 +1,42 @@
 import type { AaFault, AaStage, AaStepLog } from '@web3/core/types/aa'
 import type { AaSignerMode } from '@web3/core/hooks/useAaFlow'
+import { useI18n, type TranslateKey } from '@web3/core/i18n'
 import { Button, Chip, Field, Label, Panel, Select, Tnum } from '@web3/ui'
 
-const STAGE_TEXT: Record<AaStage, string> = {
-  idle: '待运行',
-  preparing: '构造中',
-  estimating: '预估 Gas',
-  signing: '等待签名',
-  submitting: '提交中',
-  polling: '等待回执',
-  confirmed: '已确认',
-  rejected: '被拒绝',
+/** 各阶段对应的翻译 key */
+const STAGE_KEY: Record<AaStage, TranslateKey> = {
+  idle: 'aa.stageIdle',
+  preparing: 'aa.stagePreparing',
+  estimating: 'aa.stageEstimating',
+  signing: 'aa.stageSigning',
+  submitting: 'aa.stageSubmitting',
+  polling: 'aa.stagePolling',
+  confirmed: 'aa.stageConfirmed',
+  rejected: 'aa.stageRejected',
 }
 
-const FAULTS: { value: AaFault; label: string; hint: string }[] = [
-  { value: 'none', label: '正常流程', hint: '构造 → 预估 → 签名 → 提交 → 回执' },
+/** 故障注入选项（文案走字典，label / hint 都是翻译 key） */
+const FAULTS: { value: AaFault; labelKey: TranslateKey; hintKey: TranslateKey }[] = [
+  { value: 'none', labelKey: 'aa.faultNone', hintKey: 'aa.faultNoneHint' },
   {
     value: 'bad-signature',
-    label: '签名被篡改',
-    hint: 'EntryPoint 验签失败，返回 SIG_VALIDATION_FAILED',
+    labelKey: 'aa.faultBadSignature',
+    hintKey: 'aa.faultBadSignatureHint',
   },
   {
     value: 'stale-nonce',
-    label: 'nonce 不匹配',
-    hint: 'NonceManager 拒绝过期 / 乱序的 nonce',
+    labelKey: 'aa.faultStaleNonce',
+    hintKey: 'aa.faultStaleNonceHint',
   },
   {
     value: 'paymaster-denied',
-    label: 'Paymaster 拒绝',
-    hint: 'Paymaster 额度不足，拒绝为该用户垫付 Gas',
+    labelKey: 'aa.faultPaymasterDenied',
+    hintKey: 'aa.faultPaymasterDeniedHint',
   },
   {
     value: 'replay',
-    label: '重放攻击',
-    hint: '同一条 UserOperation 提交两次，第二次必被 nonce 拦下',
+    labelKey: 'aa.faultReplay',
+    hintKey: 'aa.faultReplayHint',
   },
 ]
 
@@ -79,43 +82,42 @@ export default function AaFlowCard(props: AaFlowCardProps) {
     onReset,
   } = props
 
+  const { t } = useI18n()
   const running = stage !== 'idle' && stage !== 'confirmed' && stage !== 'rejected'
   const currentFault = FAULTS.find((item) => item.value === fault)
 
   return (
     <Panel>
       <Panel.Header as="div">
-        <span>UserOperation 流程控制台</span>
+        <span>{t('aa.consoleTitle')}</span>
         <Chip tone={stage === 'confirmed' ? 'live' : 'mock'}>
-          {STAGE_TEXT[stage]}
+          {t(STAGE_KEY[stage])}
         </Chip>
       </Panel.Header>
 
       <div className="space-y-3 p-4">
         <div>
-          <Label as="span">签名方式</Label>
+          <Label as="span">{t('aa.signerMode')}</Label>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant={signerMode === 'demo' ? 'primary' : 'default'}
               onClick={() => onSignerModeChange('demo')}
             >
-              本地演示账户
+              {t('aa.demoAccount')}
             </Button>
             <Button
               type="button"
               variant={signerMode === 'wallet' ? 'primary' : 'default'}
               onClick={() => onSignerModeChange('wallet')}
               disabled={!walletConnected}
-              title={walletConnected ? '用当前钱包签名 userOpHash' : '请先连接钱包'}
+              title={walletConnected ? t('aa.walletSignerTitle') : t('aa.connectFirst')}
             >
-              当前钱包签名
+              {t('aa.walletSigner')}
             </Button>
           </div>
           <p className="mt-1 text-[11px] text-app-muted">
-            {signerMode === 'demo'
-              ? '使用 anvil 默认的第 0 个测试私钥（公开密钥，仅供演示），签名过程全自动。'
-              : '用钱包的 personal_sign 签 userOpHash——注意这与 SIWE 登录签名的是「消息」不同。'}
+            {signerMode === 'demo' ? t('aa.demoHint') : t('aa.walletHint')}
           </p>
         </div>
 
@@ -125,12 +127,12 @@ export default function AaFlowCard(props: AaFlowCardProps) {
             checked={paymasterEnabled}
             onChange={(event) => onPaymasterChange(event.target.checked)}
           />
-          <span>启用 Paymaster 赞助 Gas（用户不用自己掏 Gas）</span>
+          <span>{t('aa.paymasterLabel')}</span>
         </label>
 
         <div>
           <Label htmlFor="aa-target">
-            演示调用的目标地址（智能账户 execute 的收款方）
+            {t('aa.targetLabel')}
           </Label>
           <Field className="font-mono text-xs" id="aa-target"
             value={target}
@@ -139,50 +141,53 @@ export default function AaFlowCard(props: AaFlowCardProps) {
 
         <div>
           <Label htmlFor="aa-fault">
-            故障注入（演示 EntryPoint / Bundler 的校验分支）
+            {t('aa.faultLabel')}
           </Label>
           <Select id="aa-fault"
             value={fault}
             onChange={(event) => onFaultChange(event.target.value as AaFault)}>
             {FAULTS.map((item) => (
               <option key={item.value} value={item.value}>
-                {item.label}
+                {t(item.labelKey)}
               </option>
             ))}
           </Select>
-          <p className="mt-1 text-[11px] text-app-muted">{currentFault?.hint}</p>
+          <p className="mt-1 text-[11px] text-app-muted">
+            {currentFault ? t(currentFault.hintKey) : ''}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button variant="primary" type="button" onClick={onRun} disabled={running}>
-            {running ? '执行中…' : '运行完整流程'}
+            {running ? t('aa.running') : t('aa.runAction')}
           </Button>
           <Button type="button"
             onClick={onReset}
             disabled={running}
-            title="清空本页展示，并复位本地模拟 Bundler 的状态（账户 nonce、已提交操作、Paymaster 额度）。接真实 Bundler 时不会复位链上状态。">
-            重置
+            title={t('aa.resetTitle')}>
+            {t('aa.resetAction')}
           </Button>
         </div>
         <p className="-mt-2 text-[11px] text-app-muted">
-          「重置」会同时复位本地模拟 Bundler 的 nonce 与 Paymaster 额度，可以反复从 nonce=0 开始演示；
-          接真实 Bundler 时链上状态不可复位。
+          {t('aa.resetHint')}
         </p>
 
         {error && (
           <div className="rounded border border-app-down/40 bg-app-down/10 p-3 text-xs text-app-down">
-            <div className="font-semibold">流程被拒绝</div>
+            <div className="font-semibold">{t('aa.rejectedTitle')}</div>
             <div className="mt-1 break-words font-mono">{error}</div>
           </div>
         )}
 
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <Label as="span" className="mb-0">执行日志</Label>
-            <span className="text-[11px] text-app-muted">{steps.length} 步</span>
+            <Label as="span" className="mb-0">{t('aa.logs')}</Label>
+            <span className="text-[11px] text-app-muted">
+              {t('aa.stepCount', { count: steps.length })}
+            </span>
           </div>
           {steps.length === 0 ? (
-            <p className="text-[11px] text-app-muted">点击「运行完整流程」开始。</p>
+            <p className="text-[11px] text-app-muted">{t('aa.logsEmpty')}</p>
           ) : (
             <ol className="space-y-1.5">
               {steps.map((step) => (
@@ -200,7 +205,11 @@ export default function AaFlowCard(props: AaFlowCardProps) {
                             : 'default'
                       }
                     >
-                      {step.status === 'ok' ? '成功' : step.status === 'failed' ? '失败' : '进行中'}
+                      {step.status === 'ok'
+                        ? t('aa.statusOk')
+                        : step.status === 'failed'
+                          ? t('aa.statusFailed')
+                          : t('aa.statusPending')}
                     </Chip>
                     <span className="font-semibold">{step.title}</span>
                     {step.rpc && (

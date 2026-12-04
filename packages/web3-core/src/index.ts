@@ -29,6 +29,9 @@ export * as aaBundlerApi from './api/aaBundler'
 export * as marketStore from './store/marketStore'
 export * as authStore from './store/authStore'
 
+/* ---------- 国际化层 ---------- */
+export * as i18n from './i18n'
+
 /* ---------- 工具层 ---------- */
 export * as format from './lib/format'
 export * as mock from './lib/mock'

@@ -1,21 +1,23 @@
 import { useAccount } from 'wagmi'
 import { useSiweAuth } from '@web3/core/hooks/useSiweAuth'
+import { useI18n, type TranslateKey } from '@web3/core/i18n'
 import { formatDateTime, shortAddress } from '@web3/core/lib/format'
 import type { AuthStage } from '@web3/core/types/siwe'
 import { Button, Chip, Panel } from '@web3/ui'
 
-/** 各阶段对应的展示文案 */
-const STAGE_TEXT: Record<AuthStage, string> = {
-  idle: '未登录',
-  challenging: '正在索取挑战…',
-  signing: '等待钱包签名…',
-  verifying: '正在验签…',
-  authenticated: '已登录',
-  error: '登录失败',
+/** 各阶段对应的翻译 key */
+const STAGE_KEY: Record<AuthStage, TranslateKey> = {
+  idle: 'auth.stageIdle',
+  challenging: 'auth.stageChallenging',
+  signing: 'auth.stageSigning',
+  verifying: 'auth.stageVerifying',
+  authenticated: 'auth.stageAuthenticated',
+  error: 'auth.stageError',
 }
 
 /** 登录卡片：SIWE（EIP-4361）签名登录入口与会话状态 */
 export default function SiweLoginCard() {
+  const { t } = useI18n()
   const { isConnected, address, chain } = useAccount()
   const {
     session,
@@ -33,9 +35,9 @@ export default function SiweLoginCard() {
     return (
       <Panel className="p-6 text-center">
         <div className="text-3xl">🔑</div>
-        <h3 className="mt-3 text-sm font-semibold">尚未连接钱包</h3>
+        <h3 className="mt-3 text-sm font-semibold">{t('wallet.notConnected')}</h3>
         <p className="mt-2 text-xs text-app-muted">
-          签名登录需要用钱包私钥对一条消息签名，请先点击右上角「连接钱包」。
+          {t('auth.notConnectedHint')}
         </p>
       </Panel>
     )
@@ -44,8 +46,8 @@ export default function SiweLoginCard() {
   return (
     <Panel>
       <Panel.Header as="div">
-        <span>SIWE 签名登录</span>
-        <Chip tone={session ? 'live' : 'mock'}>{STAGE_TEXT[stage]}</Chip>
+        <span>{t('auth.title')}</span>
+        <Chip tone={session ? 'live' : 'mock'}>{t(STAGE_KEY[stage])}</Chip>
       </Panel.Header>
 
       <div className="space-y-4 p-4">
@@ -53,48 +55,55 @@ export default function SiweLoginCard() {
         {session ? (
           <div className="space-y-3">
             <div className="grid gap-2 text-[12px] sm:grid-cols-2">
-              <Field label="登录地址" value={session.address} mono />
-              <Field label="绑定链" value={`${chain?.name ?? '未知'}（chainId: ${session.chainId}）`} />
-              <Field label="签发时间" value={formatDateTime(new Date(session.issuedAt).getTime())} />
+              <Field label={t('auth.loginAddress')} value={session.address} mono />
               <Field
-                label="过期时间"
-                value={`${formatDateTime(new Date(session.expiresAt).getTime())}（24 小时内有效）`}
+                label={t('auth.boundChain')}
+                value={`${chain?.name ?? t('common.unknown')}（chainId: ${session.chainId}）`}
               />
-              <Field label="会话令牌" value={`${session.token.slice(0, 10)}…${session.token.slice(-6)}`} mono />
+              <Field label={t('auth.issuedAt')} value={formatDateTime(new Date(session.issuedAt).getTime())} />
+              <Field
+                label={t('auth.expiresAt')}
+                value={`${formatDateTime(new Date(session.expiresAt).getTime())}${t('auth.valid24h')}`}
+              />
+              <Field label={t('auth.sessionToken')} value={`${session.token.slice(0, 10)}…${session.token.slice(-6)}`} mono />
             </div>
 
             {addressMismatch && (
               <p className="rounded border border-app-border bg-app-panel-2 p-2 text-[11px] leading-relaxed text-app-accent">
-                ⚠️ 当前连接的钱包地址（{shortAddress(address)}）与登录会话（{shortAddress(session.address)}）
-                不一致，会话仍属于原地址。建议登出后用当前钱包重新登录。
+                {t('auth.mismatch', {
+                  current: shortAddress(address),
+                  session: shortAddress(session.address),
+                })}
               </p>
             )}
 
             <div className="flex items-center gap-2">
               <Button type="button" onClick={signOut}>
-                登出并销毁会话
+                {t('auth.signOut')}
               </Button>
-              <span className="text-[11px] text-app-muted">登出会同时让服务端作废该 token</span>
+              <span className="text-[11px] text-app-muted">{t('auth.signOutHint')}</span>
             </div>
           </div>
         ) : (
           <>
             <div className="rounded border border-app-border bg-app-panel-2 p-3 text-[11px] leading-relaxed text-app-muted">
-              将用当前钱包 <span className="text-app-text">{shortAddress(address)}</span>（
-              {chain?.name ?? '未知网络'}）签一条 EIP-4361 消息。
-              <b className="text-app-text">签名不产生链上交易、不消耗 Gas</b>
-              ，服务端校验通过后会签发一个 24 小时有效的会话。
+              {t('auth.signHint', {
+                address: shortAddress(address),
+                chain: chain?.name ?? t('common.unknown'),
+              })}
+              <b className="text-app-text">{t('auth.noGas')}</b>
+              {t('auth.signHintTail')}
             </div>
 
             <div className="flex items-center gap-2">
               <Button variant="primary" type="button"
                 onClick={signIn}
                 disabled={isPending}>
-                {isPending ? STAGE_TEXT[stage] : '签名登录'}
+                {isPending ? t(STAGE_KEY[stage]) : t('auth.signIn')}
               </Button>
               {error && (
                 <Button type="button" onClick={reset}>
-                  重置
+                  {t('common.reset')}
                 </Button>
               )}
             </div>
@@ -111,13 +120,13 @@ export default function SiweLoginCard() {
         {challenge && (
           <details className="rounded border border-app-border bg-app-panel-2 p-3">
             <summary className="cursor-pointer text-[12px] font-medium text-app-text">
-              最近一次待签名消息（EIP-4361）
+              {t('auth.lastMessage')}
             </summary>
             <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-app-muted">
               {challenge.message}
             </pre>
             <p className="mt-2 text-[10px] leading-relaxed text-app-muted">
-              nonce：{challenge.nonce}（一次性，5 分钟内有效，用掉即作废）
+              {t('auth.nonceHint', { nonce: challenge.nonce })}
             </p>
           </details>
         )}

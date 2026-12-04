@@ -9,6 +9,7 @@ import {
 } from '@rainbow-me/rainbowkit/wallets'
 import { arbitrum, base, bsc, mainnet, optimism, polygon, sepolia } from 'viem/chains'
 import type { Chain } from 'viem'
+import { t, useI18nStore, type TranslateKey } from '../i18n'
 import { APP_NAME } from './constants'
 
 /**
@@ -117,11 +118,11 @@ export const chainMeta: Record<number, { label: string; short: string; color: st
  */
 const walletList: WalletList = [
   {
-    groupName: '浏览器钱包',
+    groupName: t('wallet.groupBrowser'),
     wallets: [metaMaskWallet, rabbyWallet, okxWallet, binanceWallet, injectedWallet],
   },
   ...(hasRealProjectId
-    ? [{ groupName: '移动端 / 扫码', wallets: [walletConnectWallet] }]
+    ? [{ groupName: t('wallet.groupMobile'), wallets: [walletConnectWallet] }]
     : []),
 ]
 
@@ -134,5 +135,46 @@ export const wagmiConfig = getDefaultConfig({
   /** 显式钱包列表，见上方 walletList 注释 */
   wallets: walletList,
 })
+
+/**
+ * 钱包分组标题与 i18n key 的对应关系。
+ *
+ * RainbowKit 钱包工厂的 `id` 就是 connector 的 id，
+ * `walletConnectWallet` 的 id 固定为 `walletConnect`。
+ */
+const GROUP_NAME_KEYS: Record<string, TranslateKey> = {
+  walletConnect: 'wallet.groupMobile',
+}
+
+/**
+ * 把当前语言写回 RainbowKit 的钱包分组标题。
+ *
+ * ⚠️ 为什么需要这段“魔法”：
+ *
+ * RainbowKit 的 `groupName` 是在 `getDefaultConfig()` 创建 connector 时**一次性固化**的，
+ * 之后切换语言不会自动更新。RainbowKit 内置的可翻译分组名只有
+ * Recommended / Other / Popular / More / Others / Installed 这几个，
+ * 自定义分组名一律原样显示。
+ *
+ * 解决办法：connector 上的 `rkDetails` 是普通可变属性，
+ * 而 ConnectModal 每次打开都会重新读 `useWalletConnectors()`（它把 `rkDetails` 展开到
+ * wallet 对象上）。所以语言切换后直接改写 `rkDetails.groupName` 即可生效。
+ *
+ * 之所以不「重建 wagmi config」：config 变化会让 wagmi 重建 client，
+ * 中断进行中的签名 / 交易，并让钱包连接状态短暂掉线。
+ */
+function applyWalletGroupNames(): void {
+  for (const connector of wagmiConfig.connectors) {
+    const rk = (connector as { rkDetails?: { id?: string; groupName?: string } }).rkDetails
+    // EIP-6963 注入式钱包没有 rkDetails，跳过
+    if (!rk || typeof rk.groupName !== 'string') continue
+    rk.groupName = t(GROUP_NAME_KEYS[rk.id ?? ''] ?? 'wallet.groupBrowser')
+  }
+}
+
+// 初始化时同步一次（persist 的 rehydrate 是同步的，此时 locale 已是持久化后的值）
+applyWalletGroupNames()
+// 语言切换时自动同步
+useI18nStore.subscribe(() => applyWalletGroupNames())
 
 export { projectId, hasRealProjectId }

@@ -2,17 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAccount, useSignMessage } from 'wagmi'
 import { getSession, issueChallenge, revokeSession, verifySignedMessage } from '../api/siwe'
 import { useAuthStore } from '../store/authStore'
+import { t } from '../i18n'
 import type { AuthStage, SiweChallenge } from '../types/siwe'
 
 /** 把各种异常翻译成人话 */
 function normalizeError(error: unknown): string {
-  if (!(error instanceof Error)) return '登录流程发生未知错误'
+  if (!(error instanceof Error)) return t('error.siweUnknown')
   const raw = error.message || ''
   if (/user rejected|user denied|rejected the request/i.test(raw)) {
-    return '你拒绝了钱包的签名请求'
+    return t('error.siweRejected')
   }
   if (/insufficient funds|gas required/i.test(raw)) {
-    return '钱包余额不足以支付 Gas（签名登录本身不需要 Gas，若出现此提示请检查钱包设置）'
+    return t('error.siweInsufficientGas')
   }
   return raw
 }
@@ -63,7 +64,7 @@ export function useSiweAuth() {
   /** 发起签名登录 */
   const signIn = useCallback(async () => {
     if (!isConnected || !address || !chain) {
-      setError('请先连接钱包')
+      setError(t('error.siweConnectFirst'))
       setStage('error')
       return
     }

@@ -3,6 +3,7 @@ import { useEstimateGas } from 'wagmi'
 import { encodeFunctionData, isAddress, type Address } from 'viem'
 import { erc20Abi } from '@web3/core/config/tokens'
 import { useTokenBalance, useTokenMetadata, useTokenWrite } from '@web3/core/hooks/useToken'
+import { useI18n } from '@web3/core/i18n'
 import { formatTokenAmount, parseTokenAmount } from '@web3/core/lib/format'
 import type { TokenConfig } from '@web3/core/types/token'
 import TxStatus from './TxStatus'
@@ -26,6 +27,7 @@ export default function TokenTransferCard({
   chainId: number
   account?: Address
 }) {
+  const { t } = useI18n()
   const meta = useTokenMetadata(token, chainId)
   const decimals = meta.decimals
 
@@ -88,23 +90,23 @@ export default function TokenTransferCard({
   return (
     <Panel as="section" className="p-4">
       <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
-        <span>转账（transfer）</span>
-        <span className="text-[11px] font-normal text-app-muted">写合约 · 需钱包签名</span>
+        <span>{t('token.transferTitle')}</span>
+        <span className="text-[11px] font-normal text-app-muted">{t('token.writeContract')}</span>
       </Panel.Header>
 
       <Label htmlFor="transfer-to">
-        收款地址
+        {t('token.recipient')}
       </Label>
       <Field numeric id="transfer-to"
-        placeholder="0x...  收款方地址"
+        placeholder={t('token.recipientPlaceholder')}
         value={toInput}
         onChange={(e) => setToInput(e.target.value)} />
       {toInput && !toValid && (
-        <p className="mt-1 text-[11px] text-app-down">地址格式非法</p>
+        <p className="mt-1 text-[11px] text-app-down">{t('token.invalidAddress')}</p>
       )}
 
       <Label className="mt-3" htmlFor="transfer-amount">
-        转账数量（{meta.symbol}）
+        {t('token.transferAmount', { symbol: meta.symbol })}
       </Label>
       <Field numeric id="transfer-amount"
         placeholder="1"
@@ -112,26 +114,29 @@ export default function TokenTransferCard({
         onChange={(e) => setAmountInput(e.target.value)} />
       {amountInput && parsedAmount === undefined && (
         <p className="mt-1 text-[11px] text-app-down">
-          数量非法或超出精度（该代币最多 {decimals} 位小数）
+          {t('token.amountInvalid', { decimals })}
         </p>
       )}
       {insufficient && (
         <p className="mt-1 text-[11px] text-app-down">
-          余额不足，当前可用 {formatTokenAmount(balance.balance, decimals)} {meta.symbol}
+          {t('token.insufficient', {
+            amount: formatTokenAmount(balance.balance, decimals),
+            symbol: meta.symbol,
+          })}
         </p>
       )}
 
       <div className="mt-3 rounded-lg border border-app-border bg-app-panel-2 p-3 text-xs">
         <div className="flex items-center justify-between">
-          <span className="text-app-muted">可用余额</span>
+          <span className="text-app-muted">{t('token.availableBalance')}</span>
           <Tnum>
-            {balance.isLoading ? '加载中...' : formatTokenAmount(balance.balance, decimals)}
+            {balance.isLoading ? t('common.loading') : formatTokenAmount(balance.balance, decimals)}
           </Tnum>
         </div>
         <div className="mt-1.5 flex items-center justify-between">
-          <span className="text-app-muted">预估 Gas</span>
+          <span className="text-app-muted">{t('token.estimateGas')}</span>
           <Tnum>
-            {gas.isPending ? '估算中...' : (gas.data?.toString() ?? '--')}
+            {gas.isPending ? t('token.estimating') : (gas.data?.toString() ?? '--')}
           </Tnum>
         </div>
       </div>
@@ -142,10 +147,10 @@ export default function TokenTransferCard({
         }
         onClick={handleTransfer}>
         {write.stage === 'signing'
-          ? '等待钱包确认...'
+          ? t('token.waitingWallet')
           : write.stage === 'pending'
-            ? '等待上链确认...'
-            : '发起转账'}
+            ? t('token.waitingChain')
+            : t('token.transferAction')}
       </Button>
 
       <TxStatus

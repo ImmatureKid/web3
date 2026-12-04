@@ -3,6 +3,7 @@ import { useEstimateGas } from 'wagmi'
 import { encodeFunctionData, isAddress, maxUint256, type Address } from 'viem'
 import { erc20Abi } from '@web3/core/config/tokens'
 import { useTokenAllowance, useTokenMetadata, useTokenWrite } from '@web3/core/hooks/useToken'
+import { useI18n } from '@web3/core/i18n'
 import { formatTokenAmount, parseTokenAmount } from '@web3/core/lib/format'
 import type { TokenConfig } from '@web3/core/types/token'
 import TxStatus from './TxStatus'
@@ -24,6 +25,7 @@ export default function TokenApproveCard({
   chainId: number
   account?: Address
 }) {
+  const { t } = useI18n()
   const meta = useTokenMetadata(token, chainId)
   const decimals = meta.decimals
 
@@ -91,24 +93,24 @@ export default function TokenApproveCard({
   return (
     <Panel as="section" className="p-4">
       <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
-        <span>授权额度（approve）</span>
-        <span className="text-[11px] font-normal text-app-muted">写合约 · 需钱包签名</span>
+        <span>{t('token.approveTitle')}</span>
+        <span className="text-[11px] font-normal text-app-muted">{t('token.writeContract')}</span>
       </Panel.Header>
 
       <Label htmlFor="spender">
-        被授权方（spender）
+        {t('token.spender')}
       </Label>
       <Field numeric id="spender"
-        placeholder="0x...  被授权合约的地址"
+        placeholder={t('token.spenderPlaceholder')}
         value={spenderInput}
         onChange={(e) => setSpenderInput(e.target.value)} />
       {spenderInput && !spenderValid && (
-        <p className="mt-1 text-[11px] text-app-down">地址格式非法</p>
+        <p className="mt-1 text-[11px] text-app-down">{t('token.invalidAddress')}</p>
       )}
 
       <div className="mt-3 flex items-center justify-between">
         <Label className="!mb-0" htmlFor="approve-amount">
-          授权数量（{meta.symbol}）
+          {t('token.approveAmount', { symbol: meta.symbol })}
         </Label>
         <Button
           type="button"
@@ -116,7 +118,7 @@ export default function TokenApproveCard({
           className="!py-0.5 !text-[11px]"
           onClick={() => setUnlimited((v) => !v)}
         >
-          {unlimited ? '无限授权中' : '无限授权'}
+          {unlimited ? t('token.unlimitedOn') : t('token.unlimited')}
         </Button>
       </div>
       <Field numeric className="mt-1" id="approve-amount"
@@ -126,29 +128,31 @@ export default function TokenApproveCard({
         onChange={(e) => setAmountInput(e.target.value)} />
       {!unlimited && amountInput && parsedAmount === undefined && (
         <p className="mt-1 text-[11px] text-app-down">
-          数量非法或超出精度（该代币最多 {decimals} 位小数）
+          {t('token.amountInvalid', { decimals })}
         </p>
       )}
 
       <div className="mt-3 rounded-lg border border-app-border bg-app-panel-2 p-3 text-xs">
         <div className="flex items-center justify-between">
-          <span className="text-app-muted">当前额度</span>
+          <span className="text-app-muted">{t('token.currentAllowance')}</span>
           <Tnum>
             {allowance.isLoading
-              ? '加载中...'
+              ? t('common.loading')
               : isUnlimitedAllowance
-                ? '∞ 无限授权'
+                ? t('token.infiniteAllowance')
                 : formatTokenAmount(allowance.allowance, decimals)}
           </Tnum>
         </div>
         <div className="mt-1.5 flex items-center justify-between">
-          <span className="text-app-muted">预估 Gas</span>
+          <span className="text-app-muted">{t('token.estimateGas')}</span>
           <Tnum>
-            {gas.isPending ? '估算中...' : (gas.data?.toString() ?? '--')}
+            {gas.isPending ? t('token.estimating') : (gas.data?.toString() ?? '--')}
           </Tnum>
         </div>
         {gas.error && (
-          <p className="mt-1 text-[11px] text-app-down">Gas 预估失败：{gas.error.message}</p>
+          <p className="mt-1 text-[11px] text-app-down">
+            {t('token.gasFailed', { message: gas.error.message })}
+          </p>
         )}
       </div>
 
@@ -156,12 +160,12 @@ export default function TokenApproveCard({
         disabled={!amountValid || write.stage === 'signing' || write.stage === 'pending'}
         onClick={handleApprove}>
         {write.stage === 'signing'
-          ? '等待钱包确认...'
+          ? t('token.waitingWallet')
           : write.stage === 'pending'
-            ? '等待上链确认...'
+            ? t('token.waitingChain')
             : unlimited
-              ? '发起无限授权'
-              : '发起授权'}
+              ? t('token.approveUnlimitedAction')
+              : t('token.approveAction')}
       </Button>
 
       <TxStatus

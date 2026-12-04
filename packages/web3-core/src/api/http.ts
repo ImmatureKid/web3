@@ -1,5 +1,7 @@
 /** 带超时与错误处理的 fetch 封装 */
 
+import { t } from '../i18n'
+
 export class HttpError extends Error {
   constructor(
     message: string,
@@ -20,15 +22,15 @@ export async function fetchJson<T>(url: string, timeoutMs = 8000): Promise<T> {
       headers: { Accept: 'application/json' },
     })
     if (!res.ok) {
-      throw new HttpError(`请求失败: HTTP ${res.status}`, res.status)
+      throw new HttpError(t('error.httpFailed', { status: res.status }), res.status)
     }
     return (await res.json()) as T
   } catch (err) {
     if (err instanceof HttpError) throw err
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new HttpError(`请求超时 (${timeoutMs}ms)`)
+      throw new HttpError(t('error.httpTimeout', { ms: timeoutMs }))
     }
-    throw new HttpError(err instanceof Error ? err.message : '网络异常')
+    throw new HttpError(err instanceof Error ? err.message : t('error.networkError'))
   } finally {
     clearTimeout(timer)
   }

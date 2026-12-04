@@ -23,6 +23,7 @@ import {
   encodeExecuteCall,
 } from '../api/aaAccount'
 import { createAaBundlerClient } from '../api/aaBundler'
+import { t } from '../i18n'
 import type {
   AaFault,
   AaPaymasterState,
@@ -114,7 +115,7 @@ export function useAaFlow(options: UseAaFlowOptions) {
     enabled: paymasterEnabled,
     sponsoredGas: 0n,
     quota: AA_PAYMASTER_GAS_QUOTA,
-    sponsor: '用户自付 Gas',
+    sponsor: t('aa.sponsorUser'),
     lastGasUsed: 0n,
   })
 
@@ -151,7 +152,7 @@ export function useAaFlow(options: UseAaFlowOptions) {
       enabled: paymasterEnabled,
       sponsoredGas: 0n,
       quota: AA_PAYMASTER_GAS_QUOTA,
-      sponsor: paymasterEnabled ? '模拟 Paymaster' : '用户自付 Gas',
+      sponsor: paymasterEnabled ? t('aa.sponsorMock') : t('aa.sponsorUser'),
       lastGasUsed: 0n,
     })
   }, [paymasterEnabled, local])
@@ -166,7 +167,7 @@ export function useAaFlow(options: UseAaFlowOptions) {
     const owner = signerMode === 'demo' ? AA_DEMO_OWNER_ADDRESS : walletAddress
     if (!owner) {
       setStage('rejected')
-      setError('钱包模式需要先连接钱包，或切换到「本地演示账户」')
+      setError(t('aa.walletModeNeedsWallet'))
       return
     }
 
@@ -215,16 +216,16 @@ export function useAaFlow(options: UseAaFlowOptions) {
       if (fault === 'stale-nonce') {
         // 伪造一个与链上不符的 nonce，演示 EntryPoint 的 nonce 校验
         pushStep({
-          title: '注入故障：nonce 与链上不符',
+          title: t('aa.stepFaultNonce'),
           status: 'ok',
-          detail: `当前期望 nonce=${nonce}，已改写为 999`,
+          detail: t('aa.stepFaultNonceDetail', { nonce: nonce.toString() }),
         })
       }
 
       pushStep({
-        title: '构造 UserOperation',
+        title: t('aa.stepBuild'),
         status: 'ok',
-        detail: `智能账户（counterfactual）：${sender}`,
+        detail: t('aa.stepBuildDetail', { sender }),
         elapsedMs: Date.now() - startedAt,
       })
 
@@ -249,15 +250,15 @@ export function useAaFlow(options: UseAaFlowOptions) {
           })
           op = { ...op, paymasterAndData: data.paymasterAndData ?? '0x' }
           pushStep({
-            title: '向 Paymaster 申请 Gas 赞助',
+            title: t('aa.stepPaymaster'),
             rpc: 'pm_getPaymasterData',
             status: 'ok',
-            detail: `paymasterAndData 已写入 UserOperation（${Date.now() - started}ms）`,
+            detail: t('aa.stepPaymasterDetail', { ms: Date.now() - started }),
             elapsedMs: Date.now() - started,
           })
         } catch (err) {
           pushStep({
-            title: '向 Paymaster 申请 Gas 赞助',
+            title: t('aa.stepPaymaster'),
             rpc: 'pm_getPaymasterData',
             status: 'failed',
             detail: extractErrorMessage(err),
@@ -283,15 +284,19 @@ export function useAaFlow(options: UseAaFlowOptions) {
             callGasLimit: gas.callGasLimit,
           }
           pushStep({
-            title: 'Bundler 预估 Gas',
+            title: t('aa.stepEstimate'),
             rpc: 'eth_estimateUserOperationGas',
             status: 'ok',
-            detail: `callGasLimit=${gas.callGasLimit} · verificationGasLimit=${gas.verificationGasLimit} · preVerificationGas=${gas.preVerificationGas}`,
+            detail: t('aa.stepEstimateDetail', {
+              callGasLimit: gas.callGasLimit.toString(),
+              verificationGasLimit: gas.verificationGasLimit.toString(),
+              preVerificationGas: gas.preVerificationGas.toString(),
+            }),
             elapsedMs: Date.now() - started,
           })
         } catch (err) {
           pushStep({
-            title: 'Bundler 预估 Gas',
+            title: t('aa.stepEstimate'),
             rpc: 'eth_estimateUserOperationGas',
             status: 'failed',
             detail: extractErrorMessage(err),
@@ -330,12 +335,9 @@ export function useAaFlow(options: UseAaFlowOptions) {
         setOperation(toViewModel(op))
 
         pushStep({
-          title:
-            signerMode === 'demo'
-              ? '本地演示账户签名 userOpHash'
-              : '钱包签名 userOpHash（personal_sign）',
+          title: signerMode === 'demo' ? t('aa.stepSignDemo') : t('aa.stepSignWallet'),
           status: 'ok',
-          detail: `userOpHash=${hash}`,
+          detail: t('aa.stepSignDetail', { hash }),
           elapsedMs: Date.now() - started,
         })
       }
@@ -345,14 +347,14 @@ export function useAaFlow(options: UseAaFlowOptions) {
         try {
           await client.sendUserOperation({ ...op, entryPointAddress: AA_ENTRY_POINT_ADDRESS })
           pushStep({
-            title: '预提交同一条 UserOperation（重放演示）',
+            title: t('aa.stepReplay'),
             rpc: 'eth_sendUserOperation',
             status: 'ok',
-            detail: '第一次提交成功，nonce 已被消耗',
+            detail: t('aa.stepReplayDetail'),
           })
         } catch (err) {
           pushStep({
-            title: '预提交同一条 UserOperation（重放演示）',
+            title: t('aa.stepReplay'),
             rpc: 'eth_sendUserOperation',
             status: 'failed',
             detail: extractErrorMessage(err),
@@ -372,15 +374,15 @@ export function useAaFlow(options: UseAaFlowOptions) {
           submittedHash = hash
           setUserOpHash(hash)
           pushStep({
-            title: '提交 UserOperation 给 Bundler',
+            title: t('aa.stepSubmit'),
             rpc: 'eth_sendUserOperation',
             status: 'ok',
-            detail: `userOpHash=${hash}`,
+            detail: t('aa.stepSubmitDetail', { hash }),
             elapsedMs: Date.now() - started,
           })
         } catch (err) {
           pushStep({
-            title: '提交 UserOperation 给 Bundler',
+            title: t('aa.stepSubmit'),
             rpc: 'eth_sendUserOperation',
             status: 'failed',
             detail: extractErrorMessage(err),
@@ -414,7 +416,7 @@ export function useAaFlow(options: UseAaFlowOptions) {
               ...prev,
               enabled: paymasterEnabled,
               sponsoredGas: local?.state.sponsoredGas ?? prev.sponsoredGas,
-              sponsor: paymasterEnabled ? '模拟 Paymaster' : '用户自付 Gas',
+              sponsor: paymasterEnabled ? t('aa.sponsorMock') : t('aa.sponsorUser'),
               // 本次向 Paymaster 申请的 Gas（EntryPoint 侧的口径：
               // preVerificationGas + verificationGasLimit + callGasLimit）
               lastGasUsed: paymasterEnabled
@@ -422,10 +424,13 @@ export function useAaFlow(options: UseAaFlowOptions) {
                 : 0n,
             }))
             pushStep({
-              title: '拿到 UserOperation 回执',
+              title: t('aa.stepReceipt'),
               rpc: 'eth_getUserOperationReceipt',
               status: 'ok',
-              detail: `第 ${attempt} 次轮询命中 · 实际消耗 ${result.actualGasUsed} Gas`,
+              detail: t('aa.stepReceiptDetail', {
+                attempt,
+                gas: result.actualGasUsed.toString(),
+              }),
               elapsedMs: Date.now() - started,
             })
             setStage('confirmed')
@@ -436,7 +441,7 @@ export function useAaFlow(options: UseAaFlowOptions) {
           }
         }
         pushStep({
-          title: '拿到 UserOperation 回执',
+          title: t('aa.stepReceipt'),
           rpc: 'eth_getUserOperationReceipt',
           status: 'failed',
           detail: extractErrorMessage(lastError),

@@ -1,3 +1,4 @@
+import type { TranslateKey } from '../i18n'
 import type { Timeframe } from '../types/market'
 
 export const APP_NAME = import.meta.env.VITE_APP_NAME || 'Web3 DApp Starter'
@@ -24,15 +25,21 @@ export const SYMBOLS = [
 
 export type Symbol = (typeof SYMBOLS)[number]
 
-/** 周期选项 */
-export const TIMEFRAMES: { value: Timeframe; label: string; seconds: number }[] = [
-  { value: '1m', label: '1分', seconds: 60 },
-  { value: '5m', label: '5分', seconds: 300 },
-  { value: '15m', label: '15分', seconds: 900 },
-  { value: '30m', label: '30分', seconds: 1800 },
-  { value: '1h', label: '1小时', seconds: 3600 },
-  { value: '4h', label: '4小时', seconds: 14400 },
-  { value: '1d', label: '1天', seconds: 86400 },
+/**
+ * 周期选项。
+ *
+ * 这里只放**不可翻译**的数据（value / seconds），
+ * 展示文案用 `labelKey` 指向 i18n 字典，由组件层 `t()` 渲染——
+ * 直接写死中文字符串的话，切换英文时这些按钮仍会是中文。
+ */
+export const TIMEFRAMES: { value: Timeframe; labelKey: TranslateKey; seconds: number }[] = [
+  { value: '1m', labelKey: 'market.timeframe1m', seconds: 60 },
+  { value: '5m', labelKey: 'market.timeframe5m', seconds: 300 },
+  { value: '15m', labelKey: 'market.timeframe15m', seconds: 900 },
+  { value: '30m', labelKey: 'market.timeframe30m', seconds: 1800 },
+  { value: '1h', labelKey: 'market.timeframe1h', seconds: 3600 },
+  { value: '4h', labelKey: 'market.timeframe4h', seconds: 14400 },
+  { value: '1d', labelKey: 'market.timeframe1d', seconds: 86400 },
 ]
 
 export const DEFAULT_SYMBOL: Symbol = 'BTCUSDT'

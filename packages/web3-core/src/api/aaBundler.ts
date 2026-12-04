@@ -23,6 +23,7 @@ import {
   AA_PAYMASTER_GAS_QUOTA,
 } from '../config/aa'
 import { decodePaymasterAndData, encodePaymasterAndData } from './aaAccount'
+import { t } from '../i18n'
 
 /**
  * 本地模拟的 ERC-4337 Bundler + Paymaster。
@@ -162,7 +163,10 @@ export function createLocalBundler(options: AaBundlerOptions) {
     const expectedNonce = state.nonces.get(operation.sender) ?? 0n
     if (operation.nonce !== expectedNonce) {
       throw new Error(
-        `nonce 校验失败：期望 ${expectedNonce}，收到 ${operation.nonce}（防重放 / 顺序错乱）`,
+        t('error.aaNonceMismatch', {
+          expected: expectedNonce.toString(),
+          actual: operation.nonce.toString(),
+        }),
       )
     }
 
@@ -176,7 +180,7 @@ export function createLocalBundler(options: AaBundlerOptions) {
     const rawOwner =
       state.owners.get(operation.sender) ?? parseOwnerFromInitCode(operation.initCode)
     if (!rawOwner) {
-      throw new Error('无法确定智能账户的 owner：UserOperation 既没有 initCode，也不是已知账户')
+      throw new Error(t('error.aaUnknownOwner'))
     }
     // 统一成 checksum 格式，避免同一地址因大小写不同被当成两个账户
     const owner = getAddress(rawOwner)
@@ -188,19 +192,22 @@ export function createLocalBundler(options: AaBundlerOptions) {
       signature: operation.signature as Hex,
     })
     if (!valid) {
-      throw new Error('签名校验失败：EntryPoint 会返回 SIG_VALIDATION_FAILED 并回滚整批操作')
+      throw new Error(t('error.aaBadSignature'))
     }
 
     const { paymaster } = decodePaymasterAndData(operation.paymasterAndData)
     if (paymaster && paymaster !== allowedPaymaster) {
-      throw new Error(`未知的 Paymaster：${paymaster}`)
+      throw new Error(t('error.aaUnknownPaymaster', { address: paymaster }))
     }
 
     const need =
       operation.preVerificationGas + operation.verificationGasLimit + operation.callGasLimit
     if (paymaster && state.sponsoredGas + need > paymasterQuota) {
       throw new Error(
-        `Paymaster 余额不足：本次需要 ${need} Gas，剩余额度 ${paymasterQuota - state.sponsoredGas}`,
+        t('error.aaPaymasterInsufficient', {
+          need: need.toString(),
+          remaining: (paymasterQuota - state.sponsoredGas).toString(),
+        }),
       )
     }
     // 校验通过，扣减赞助额度（真实场景是 EntryPoint 从 Paymaster 的 deposit 里扣）
@@ -280,7 +287,10 @@ export function createLocalBundler(options: AaBundlerOptions) {
     // 只做「额度校验」，真正的扣减发生在操作被 EntryPoint 接受时
     if (requested + state.sponsoredGas > paymasterQuota) {
       throw new Error(
-        `Paymaster 拒绝赞助：本次申请 ${requested} Gas，剩余额度 ${paymasterQuota - state.sponsoredGas}`,
+        t('error.aaPaymasterDenied', {
+          need: requested.toString(),
+          remaining: (paymasterQuota - state.sponsoredGas).toString(),
+        }),
       )
     }
 
@@ -294,7 +304,7 @@ export function createLocalBundler(options: AaBundlerOptions) {
       paymasterAndData: paymasterData,
       paymasterVerificationGasLimit: numberToHex(50_000n),
       paymasterPostOpGasLimit: numberToHex(50_000n),
-      sponsor: { name: 'Web3 DApp Starter · 模拟 Paymaster' },
+      sponsor: { name: t('error.aaSponsorName') },
       isFinal: true,
     }
   }
@@ -377,7 +387,7 @@ export function createLocalBundler(options: AaBundlerOptions) {
         return handlePaymasterRequest(args)
 
       default:
-        throw new Error(`本地模拟 Bundler 不支持的方法：${method}`)
+        throw new Error(t('error.aaUnsupportedMethod', { method }))
     }
   }
 

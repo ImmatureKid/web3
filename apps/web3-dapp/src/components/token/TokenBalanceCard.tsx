@@ -1,6 +1,7 @@
 import { useAccount } from 'wagmi'
 import type { Address } from 'viem'
 import { useTokenBalance, useTokenMetadata } from '@web3/core/hooks/useToken'
+import { useI18n } from '@web3/core/i18n'
 import { formatTokenAmount } from '@web3/core/lib/format'
 import type { TokenConfig } from '@web3/core/types/token'
 import { Button, Panel, Tnum } from '@web3/ui'
@@ -19,6 +20,7 @@ export default function TokenBalanceCard({
   chainId: number
   account?: Address
 }) {
+  const { t } = useI18n()
   const { chain } = useAccount()
   const explorer = chain?.blockExplorers?.default?.url
 
@@ -28,13 +30,13 @@ export default function TokenBalanceCard({
   return (
     <Panel as="section" className="p-4">
       <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
-        <span>代币概览</span>
-        <span className="text-[11px] font-normal text-app-muted">读合约 · eth_call</span>
+        <span>{t('token.overview')}</span>
+        <span className="text-[11px] font-normal text-app-muted">{t('token.readContract')}</span>
       </Panel.Header>
 
       <dl className="space-y-3">
         <div>
-          <dt className="text-xs text-app-muted">合约地址</dt>
+          <dt className="text-xs text-app-muted">{t('token.contractAddress')}</dt>
           <dd className="mt-1 flex items-center gap-2">
             <Tnum as="code" className="break-all text-xs text-app-text">{token.address}</Tnum>
             {explorer && (
@@ -44,7 +46,7 @@ export default function TokenBalanceCard({
                 target="_blank"
                 rel="noreferrer"
               >
-                浏览器
+                {t('common.explorer')}
               </a>
             )}
           </dd>
@@ -52,16 +54,16 @@ export default function TokenBalanceCard({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <dt className="text-xs text-app-muted">链上符号</dt>
+            <dt className="text-xs text-app-muted">{t('token.onChainSymbol')}</dt>
             <dd className="mt-1 text-sm">
               {meta.isLoading ? '...' : meta.symbol}
               {meta.error && (
-                <span className="ml-1 text-[11px] text-app-down">读取失败</span>
+                <span className="ml-1 text-[11px] text-app-down">{t('token.readFailed')}</span>
               )}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-app-muted">精度（decimals）</dt>
+            <dt className="text-xs text-app-muted">{t('token.decimals')}</dt>
             <Tnum as="dd" className="mt-1 text-sm">
               {meta.isLoading ? '...' : meta.decimals}
             </Tnum>
@@ -69,14 +71,14 @@ export default function TokenBalanceCard({
         </div>
 
         <div className="rounded-lg border border-app-border bg-app-panel-2 p-3">
-          <dt className="text-xs text-app-muted">我的余额</dt>
+          <dt className="text-xs text-app-muted">{t('token.myBalance')}</dt>
           <Tnum as="dd" className="mt-1 text-lg">
-            {balance.isLoading ? '加载中...' : formatTokenAmount(balance.balance, meta.decimals)}
+            {balance.isLoading ? t('common.loading') : formatTokenAmount(balance.balance, meta.decimals)}
             <span className="ml-1 text-xs text-app-muted">{meta.symbol}</span>
           </Tnum>
           {balance.balance !== undefined && (
             <Tnum as="dd" className="mt-0.5 text-[11px] text-app-muted">
-              原始值：{balance.balance.toString()}
+              {t('token.rawValue', { value: balance.balance.toString() })}
             </Tnum>
           )}
           {balance.error && (
@@ -87,12 +89,17 @@ export default function TokenBalanceCard({
 
       <div className="mt-3 flex items-center justify-between">
         <span className="text-[11px] text-app-muted">
-          配置来源：{token.source === 'env' ? '环境变量 VITE_TOKEN_ADDRESS' : '项目内置代币表'}
+          {t('token.configSource', {
+            source:
+              token.source === 'env'
+                ? t('token.configSourceEnv')
+                : t('token.configSourceBuiltin'),
+          })}
         </span>
         <Button className="!py-1 !text-xs" type="button"
           disabled={balance.isLoading}
           onClick={() => balance.refetch()}>
-          刷新
+          {t('common.refresh')}
         </Button>
       </div>
     </Panel>

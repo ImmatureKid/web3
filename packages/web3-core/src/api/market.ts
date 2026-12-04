@@ -1,5 +1,6 @@
 import { REST_BASE } from '../config/constants'
 import { fetchJson, buildQuery } from './http'
+import { t } from '../i18n'
 import {
   anchorPrice,
   generateKlines,
@@ -83,7 +84,7 @@ export async function fetchKlines(
     return {
       data: generateKlines(symbol, timeframe, limit),
       source: 'mock',
-      reason: err instanceof Error ? err.message : '行情接口不可用',
+      reason: err instanceof Error ? err.message : t('error.marketUnavailable'),
     }
   }
 }
@@ -112,7 +113,7 @@ export async function fetchTicker(symbol: string): Promise<MarketPayload<Ticker2
     return {
       data: generateTicker(symbol, candles),
       source: 'mock',
-      reason: err instanceof Error ? err.message : '行情接口不可用',
+      reason: err instanceof Error ? err.message : t('error.marketUnavailable'),
     }
   }
 }
@@ -141,7 +142,7 @@ export async function fetchOrderBook(
     return {
       data: generateOrderBook(symbol, anchorPrice(symbol)),
       source: 'mock',
-      reason: err instanceof Error ? err.message : '行情接口不可用',
+      reason: err instanceof Error ? err.message : t('error.marketUnavailable'),
     }
   }
 }
@@ -168,7 +169,7 @@ export async function fetchRecentTrades(
     return {
       data: generateTrades(symbol, anchorPrice(symbol), limit),
       source: 'mock',
-      reason: err instanceof Error ? err.message : '行情接口不可用',
+      reason: err instanceof Error ? err.message : t('error.marketUnavailable'),
     }
   }
 }

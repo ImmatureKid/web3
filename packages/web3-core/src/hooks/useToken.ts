@@ -10,6 +10,7 @@ import { createPublicClient, webSocket, type Address } from 'viem'
 import { watchContractEvent } from 'viem/actions'
 import { erc20Abi } from '../config/tokens'
 import { getWsRpcUrl } from '../config/wagmi'
+import { t } from '../i18n'
 import type { TokenConfig, TokenEventItem, TxStage } from '../types/token'
 
 /** 历史事件回溯的区块范围（主网大额代币活跃，范围过大会拉回海量日志） */
@@ -292,7 +293,7 @@ export function useTokenEvents(token: TokenConfig, chainId: number) {
         return merged.slice(0, 50)
       })
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : '拉取历史事件失败')
+      setHistoryError(err instanceof Error ? err.message : t('error.historyFetchFailed'))
     } finally {
       setIsLoadingHistory(false)
     }

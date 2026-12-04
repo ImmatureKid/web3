@@ -8,11 +8,13 @@ import {
 } from 'wagmi'
 import { formatEther } from 'viem'
 import { chainMeta, supportedChains } from '@web3/core/config/wagmi'
+import { useI18n } from '@web3/core/i18n'
 import { formatAmount, formatPrice, shortAddress } from '@web3/core/lib/format'
 import { Button, Label, Panel, Textarea, Tnum } from '@web3/ui'
 
 /** 钱包页：多链余额、签名测试、链切换 */
 export default function WalletPage() {
+  const { t } = useI18n()
   const { address, chain, isConnected } = useAccount()
   const { disconnect } = useDisconnect()
   const { switchChain, isPending: isSwitching } = useSwitchChain()
@@ -35,7 +37,7 @@ export default function WalletPage() {
       const sig = await signMessageAsync({ message })
       setSignature(sig)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '签名失败')
+      setError(err instanceof Error ? err.message : t('wallet.signFailed'))
     }
   }
 
@@ -43,9 +45,9 @@ export default function WalletPage() {
     return (
       <Panel className="mx-auto max-w-md p-8 text-center">
         <div className="text-3xl">👛</div>
-        <h2 className="mt-3 text-lg font-semibold">尚未连接钱包</h2>
+        <h2 className="mt-3 text-lg font-semibold">{t('wallet.notConnected')}</h2>
         <p className="mt-2 text-sm text-app-muted">
-          点击右上角「连接钱包」按钮，使用 MetaMask / OKX / Rabby 等浏览器钱包连接。
+          {t('wallet.notConnectedHint')}
         </p>
       </Panel>
     )
@@ -56,23 +58,23 @@ export default function WalletPage() {
       {/* 账户概览 */}
       <Panel as="section" className="p-4 lg:col-span-2">
         <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
-          <span>账户概览</span>
+          <span>{t('wallet.accountOverview')}</span>
           <Button className="!py-1 !text-xs" type="button" onClick={() => disconnect()}>
-            断开连接
+            {t('wallet.disconnect')}
           </Button>
         </Panel.Header>
 
         <dl className="grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-app-muted">地址</dt>
+            <dt className="text-xs text-app-muted">{t('wallet.address')}</dt>
             <Tnum as="dd" className="mt-1 break-all text-sm" title={address}>
               {address}
             </Tnum>
           </div>
           <div>
-            <dt className="text-xs text-app-muted">当前网络</dt>
+            <dt className="text-xs text-app-muted">{t('wallet.currentNetwork')}</dt>
             <dd className="mt-1 text-sm">
-              {chain ? (chainMeta[chain.id]?.label ?? chain.name) : '未知'}
+              {chain ? (chainMeta[chain.id]?.label ?? chain.name) : t('common.unknown')}
               {chain && (
                 <span className="ml-2 text-xs text-app-muted">
                   chainId: {chain.id}
@@ -81,10 +83,10 @@ export default function WalletPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-app-muted">原生币余额</dt>
+            <dt className="text-xs text-app-muted">{t('wallet.nativeBalance')}</dt>
             <Tnum as="dd" className="mt-1 text-sm">
               {isBalanceLoading
-                ? '加载中...'
+                ? t('common.loading')
                 : balance
                   ? `${formatAmount(Number(balance.formatted))} ${balance.symbol}`
                   : '--'}
@@ -96,14 +98,14 @@ export default function WalletPage() {
             )}
           </div>
           <div>
-            <dt className="text-xs text-app-muted">连接器</dt>
+            <dt className="text-xs text-app-muted">{t('wallet.connector')}</dt>
             <dd className="mt-1 text-sm">{chain?.name ?? '--'}</dd>
           </div>
         </dl>
 
         {/* 链切换 */}
         <div className="mt-5 border-t border-app-border pt-4">
-          <h3 className="mb-2 text-sm font-semibold">切换网络</h3>
+          <h3 className="mb-2 text-sm font-semibold">{t('wallet.switchNetwork')}</h3>
           <div className="flex flex-wrap gap-2">
             {supportedChains.map((c) => (
               <Button
@@ -124,11 +126,11 @@ export default function WalletPage() {
       {/* 签名测试 */}
       <Panel as="section" className="p-4">
         <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
-          <span>消息签名</span>
+          <span>{t('wallet.messageSign')}</span>
         </Panel.Header>
 
         <Label htmlFor="sign-message">
-          待签名内容
+          {t('wallet.signContent')}
         </Label>
         <Textarea className="h-20 resize-none font-mono text-xs" id="sign-message"
           value={message}
@@ -137,7 +139,7 @@ export default function WalletPage() {
         <Button variant="primary" className="mt-3 w-full" type="button"
           disabled={isSigning || !message}
           onClick={handleSign}>
-          {isSigning ? '等待签名中...' : 'personal_sign 签名'}
+          {isSigning ? t('wallet.signing') : t('wallet.signAction')}
         </Button>
 
         {error && (
@@ -146,7 +148,7 @@ export default function WalletPage() {
 
         {signature && (
           <div className="mt-3">
-            <Label as="div">签名结果</Label>
+            <Label as="div">{t('wallet.signResult')}</Label>
             <Tnum as="p" className="max-h-24 overflow-y-auto break-all rounded bg-app-panel-2 p-2 text-[11px] text-app-muted">
               {signature}
             </Tnum>
@@ -157,8 +159,10 @@ export default function WalletPage() {
       {/* 多链余额概览 */}
       <Panel as="section" className="p-4 lg:col-span-3">
         <Panel.Header as="header" className="-mx-4 -mt-4 mb-4 px-4">
-          <span>多链余额</span>
-          <span className="text-[11px] font-normal text-app-muted">仅展示当前地址在各链的原生币</span>
+          <span>{t('wallet.multiChainBalance')}</span>
+          <span className="text-[11px] font-normal text-app-muted">
+            {t('wallet.multiChainHint')}
+          </span>
         </Panel.Header>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

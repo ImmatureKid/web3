@@ -57,6 +57,7 @@
 | 031 | [流水线怎么拿到代码和各平台变量的](./031-ci-checkout-and-secret-variables.md) | `.github/workflows/` | 中等 |
 | 032 | [Secrets 从哪来——三级作用域、加密存储与注入机制](./032-secrets-origin-scope-and-injection.md) | `.github/workflows/`、`gh secret` | 中等 |
 | 033 | [点击移动端钱包报 `RangeError: invalid border=0`——上游依赖不兼容](./033-cuer-qr-border-rangeerror-fix.md) | `package.json`（pnpm.overrides） | 中等 |
+| 034 | [中英文切换怎么加——自研 i18n + 复用 RainbowKit 的 locale](./034-i18n-self-built-bilingual-switch.md) | `packages/web3-core/src/i18n/`、`Header.tsx`、`RainbowKitLocaleProvider.tsx` | 较难 |
 
 ---
 
@@ -244,3 +245,8 @@
 - **上游用精确版本号锁死传递依赖时，`pnpm update` 不生效，要用 `pnpm.overrides`（033 已展开）**
 - **React 渲染期抛异常 = 静默失败，页面上无提示但功能不工作（033 已展开）**
 - **pnpm 不清理孤儿目录，判断单例包是否分裂要看 realpath 而非目录个数（033 已展开）**
+- **自研 i18n 的三层结构：中文蓝本 `as const` → `Localized<T>` 推导英文 → `Leaves<T>` 摊平成点分 key（034 已展开）**
+- **模块级 `t()` 与 `useI18n()` 的双通道：前者不订阅 locale，后者订阅并触发重渲染（034 已展开）**
+- **RainbowKit 的 `locale` prop 运行时改动即生效（`I18nProvider` 内部 `useEffect` + `setLocale`）（034 已展开）**
+- **RainbowKit 钱包分组标题 `rkDetails.groupName` 的运行时改写，与「不重建 wagmi config」的理由（034 已展开）**
+- **zustand `persist` 在 storage 缺失时的降级行为，与自建内存 storage 的必要性（034 已展开）**

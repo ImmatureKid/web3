@@ -1,13 +1,15 @@
 import { useAccount } from 'wagmi'
+import { useI18n, type TranslateKey } from '@web3/core/i18n'
 import type { TxStage } from '@web3/core/types/token'
 import { Label, Tnum } from '@web3/ui'
 
-const STAGE_LABEL: Record<TxStage, string> = {
-  idle: '未发起',
-  signing: '等待钱包确认',
-  pending: '已广播，等待上链确认',
-  success: '交易成功',
-  failed: '交易失败',
+/** 各阶段对应的翻译 key */
+const STAGE_KEY: Record<TxStage, TranslateKey> = {
+  idle: 'token.txStageIdle',
+  signing: 'token.txStageSigning',
+  pending: 'token.txStagePending',
+  success: 'token.txStageSuccess',
+  failed: 'token.txStageFailed',
 }
 
 /** 状态 chip 的配色：成功=绿，进行中=黄，失败=红 */
@@ -37,6 +39,7 @@ export default function TxStatus({
   gasUsed?: bigint
   blockNumber?: bigint
 }) {
+  const { t } = useI18n()
   const { chain } = useAccount()
   const explorer = chain?.blockExplorers?.default?.url
 
@@ -45,9 +48,9 @@ export default function TxStatus({
   return (
     <div className="mt-3 space-y-2 rounded-lg border border-app-border bg-app-panel-2 p-3">
       <div className="flex items-center gap-2">
-        <span className={chipClass(stage)}>{STAGE_LABEL[stage]}</span>
+        <span className={chipClass(stage)}>{t(STAGE_KEY[stage])}</span>
         {stage === 'pending' && (
-          <span className="text-[11px] text-app-muted">等待区块打包确认…</span>
+          <span className="text-[11px] text-app-muted">{t('token.waitingBlock')}</span>
         )}
         {stage === 'success' && gasUsed !== undefined && (
           <Tnum className="text-[11px] text-app-muted">Gas: {gasUsed.toString()}</Tnum>
@@ -56,7 +59,7 @@ export default function TxStatus({
 
       {hash && (
         <div className="text-[11px] text-app-muted">
-          <Label as="div" className="!mb-1">交易哈希</Label>
+          <Label as="div" className="!mb-1">{t('token.txHash')}</Label>
           <div className="flex items-center gap-2">
             <Tnum as="code" className="break-all text-app-text">{hash}</Tnum>
             {explorer && (
@@ -66,7 +69,7 @@ export default function TxStatus({
                 target="_blank"
                 rel="noreferrer"
               >
-                浏览器
+                {t('common.explorer')}
               </a>
             )}
           </div>
@@ -74,7 +77,9 @@ export default function TxStatus({
       )}
 
       {blockNumber !== undefined && (
-        <div className="text-[11px] text-app-muted">区块高度：{blockNumber.toString()}</div>
+        <div className="text-[11px] text-app-muted">
+          {t('token.blockHeight', { number: blockNumber.toString() })}
+        </div>
       )}
 
       {error && (

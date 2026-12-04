@@ -12,11 +12,13 @@ import {
   type Abi,
 } from 'viem'
 import { AbiCoder, Interface, id as ethersId } from 'ethers'
+import { useI18n } from '@web3/core/i18n'
 import { formatPrice } from '@web3/core/lib/format'
 import { Field, Label, Panel, Tnum } from '@web3/ui'
 
 /** 工具箱：演示 viem / ethers 的常用能力 */
 export default function ToolsPage() {
+  const { t } = useI18n()
   const [ethAmount, setEthAmount] = useState('1.5')
   const [signMessage, setSignMessage] = useState('Qoder')
 
@@ -37,9 +39,11 @@ export default function ToolsPage() {
         ['0x742d35Cc6634C0532925a3b844Bc454e4438f44e', parseEther('1')],
       )
     } catch (err) {
-      return err instanceof Error ? `错误: ${err.message}` : '错误'
+      return err instanceof Error
+        ? t('tools.errorPrefix', { message: err.message })
+        : t('tools.errorPrefix', { message: t('common.unknown') })
     }
-  }, [])
+  }, [t])
 
   /** ethers：ABI 编码示例 */
   const ethersEncoded = useMemo(() => {
@@ -52,9 +56,11 @@ export default function ToolsPage() {
         BigInt('1000000000000000000'),
       ])
     } catch (err) {
-      return err instanceof Error ? `错误: ${err.message}` : '错误'
+      return err instanceof Error
+        ? t('tools.errorPrefix', { message: err.message })
+        : t('tools.errorPrefix', { message: t('common.unknown') })
     }
-  }, [])
+  }, [t])
 
   const ethersDecoded = useMemo(() => {
     try {
@@ -66,9 +72,11 @@ export default function ToolsPage() {
         .map(String)
         .join(' | ')
     } catch (err) {
-      return err instanceof Error ? `错误: ${err.message}` : '错误'
+      return err instanceof Error
+        ? t('tools.errorPrefix', { message: err.message })
+        : t('tools.errorPrefix', { message: t('common.unknown') })
     }
-  }, [])
+  }, [t])
 
   const unitInfo = useMemo(() => {
     const wei = parseEther(ethAmount || '0')
@@ -89,15 +97,15 @@ export default function ToolsPage() {
     const raw = '0x742d35cc6634c0532925a3b844bc454e4438f44e'
     return {
       isValid: isAddress(raw),
-      checksummed: isAddress(raw) ? getAddress(raw) : '地址无效',
+      checksummed: isAddress(raw) ? getAddress(raw) : t('tools.invalidAddress'),
     }
-  }, [])
+  }, [t])
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Section title="单位换算 · viem" desc="parseEther / formatEther / formatUnits">
+      <Section title={t('tools.unitTitle')} desc={t('tools.unitDesc')}>
         <Label htmlFor="eth-amount">
-          数量（ETH）
+          {t('tools.ethAmount')}
         </Label>
         <Field numeric id="eth-amount"
           value={ethAmount}
@@ -109,7 +117,7 @@ export default function ToolsPage() {
         </div>
       </Section>
 
-      <Section title="ABI 编码 · viem vs ethers" desc="同一份 ABI 在两个库中的编码结果对比">
+      <Section title={t('tools.abiTitle')} desc={t('tools.abiDesc')}>
         <div className="space-y-3">
           <div>
             <Label as="div">viem · encodeAbiParameters</Label>
@@ -124,14 +132,14 @@ export default function ToolsPage() {
             <CodeBlock>{ethersDecoded}</CodeBlock>
           </div>
           <div className="text-[11px] text-app-muted">
-            当前 ABI 片段：{viemAbi.length} 个方法，参数类型 {'address, uint256'}
+            {t('tools.abiCurrent', { count: viemAbi.length })}
           </div>
         </div>
       </Section>
 
-      <Section title="哈希 · keccak256" desc="viem.keccak256 与 ethers.id 结果应完全一致">
+      <Section title={t('tools.hashTitle')} desc={t('tools.hashDesc')}>
         <Label htmlFor="hash-msg">
-          待哈希字符串
+          {t('tools.hashInput')}
         </Label>
         <Field id="hash-msg"
           value={signMessage}
@@ -139,24 +147,24 @@ export default function ToolsPage() {
         <div className="mt-3 space-y-1 text-xs">
           <Row label="viem" value={hashInfo.viemHash} />
           <Row label="ethers" value={hashInfo.ethersHash} />
-          <Row label="是否一致" value={hashInfo.same ? '是' : '否'} />
+          <Row label={t('tools.hashSame')} value={hashInfo.same ? t('common.yes') : t('common.no')} />
         </div>
       </Section>
 
-      <Section title="地址工具 · viem" desc="校验与 EIP-55 Checksum">
+      <Section title={t('tools.addressTitle')} desc={t('tools.addressDesc')}>
         <div className="space-y-1 text-xs">
-          <Row label="原始地址" value="0x742d35cc6634c0532925a3b844bc454e4438f44e" />
-          <Row label="是否合法" value={addressInfo.isValid ? '是' : '否'} />
+          <Row label={t('tools.rawAddress')} value="0x742d35cc6634c0532925a3b844bc454e4438f44e" />
+          <Row label={t('tools.isValid')} value={addressInfo.isValid ? t('common.yes') : t('common.no')} />
           <Row label="Checksum" value={addressInfo.checksummed} />
         </div>
       </Section>
 
-      <Section title="本地价格模拟" desc="格式化工具函数（lib/format.ts）" className="lg:col-span-2">
+      <Section title={t('tools.priceTitle')} desc={t('tools.priceDesc')} className="lg:col-span-2">
         <div className="grid gap-3 sm:grid-cols-3">
           {[
-            { v: 0.00001234, label: '极小值' },
-            { v: 3.14159, label: '小数值' },
-            { v: 68500.25, label: '大数值' },
+            { v: 0.00001234, label: t('tools.priceTiny') },
+            { v: 3.14159, label: t('tools.priceSmall') },
+            { v: 68500.25, label: t('tools.priceLarge') },
           ].map((item) => (
             <div key={item.label} className="rounded border border-app-border bg-app-panel-2 p-3">
               <div className="text-[11px] text-app-muted">{item.label}</div>

@@ -10,6 +10,7 @@ import {
   SIWE_VERSION,
 } from '../config/siwe'
 import type { SiweChallenge, SiweSession } from '../types/siwe'
+import { t } from '../i18n'
 
 /**
  * ⚠️ 本文件扮演的是「认证服务端」的职责。
@@ -97,10 +98,10 @@ function cleanupExpired(): void {
  */
 export async function issueChallenge(address: string, chainId: number): Promise<SiweChallenge> {
   if (!isAddress(address)) {
-    throw new Error('钱包地址无效，无法发起签名登录')
+    throw new Error(t('error.siweInvalidAddress'))
   }
   if (!SIWE_ALLOWED_CHAIN_IDS.includes(chainId)) {
-    throw new Error(`当前链（chainId: ${chainId}）不在允许登录的链白名单内`)
+    throw new Error(t('error.siweChainNotAllowed', { chainId }))
   }
 
   cleanupExpired()
@@ -160,60 +161,68 @@ export async function verifySignedMessage(params: {
   try {
     parsed = new SiweMessage(message)
   } catch (error) {
-    throw new Error(`消息格式不符合 EIP-4361：${error instanceof Error ? error.message : String(error)}`)
+    throw new Error(
+      t('error.siweBadFormat', {
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    )
   }
 
   // 2. 绑定关系校验：域名 / URI / 版本 / 链白名单
   if (parsed.domain !== SIWE_DOMAIN) {
-    throw new Error(`域名不匹配：期望 ${SIWE_DOMAIN}，实际 ${parsed.domain}`)
+    throw new Error(
+      t('error.siweDomainMismatch', { expected: SIWE_DOMAIN, actual: parsed.domain }),
+    )
   }
   if (parsed.uri !== SIWE_URI) {
-    throw new Error(`URI 不匹配：期望 ${SIWE_URI}，实际 ${parsed.uri}`)
+    throw new Error(t('error.siweUriMismatch', { expected: SIWE_URI, actual: parsed.uri }))
   }
   if (parsed.version !== SIWE_VERSION) {
-    throw new Error(`不支持的 SIWE 版本：${parsed.version}`)
+    throw new Error(t('error.siweVersionUnsupported', { version: parsed.version }))
   }
   if (!SIWE_ALLOWED_CHAIN_IDS.includes(parsed.chainId)) {
-    throw new Error(`链 ID ${parsed.chainId} 不在允许登录的链白名单内`)
+    throw new Error(t('error.siweChainIdNotAllowed', { chainId: parsed.chainId }))
   }
 
   // 3. nonce 校验：必须存在、未用过、未过期
   const nonces = readStore<NonceRecord>(NONCE_STORE_KEY)
   const record = nonces[parsed.nonce]
   if (!record) {
-    throw new Error('nonce 无效或已过期，请重新发起登录')
+    throw new Error(t('error.siweNonceInvalid'))
   }
   if (record.used) {
-    throw new Error('nonce 已被使用（重放攻击），请重新发起登录')
+    throw new Error(t('error.siweNonceUsed'))
   }
   if (Date.now() - record.createdAt > NONCE_TTL_MS) {
-    throw new Error('nonce 已过期，请重新发起登录')
+    throw new Error(t('error.siweNonceExpired'))
   }
 
   // 4. 地址 / 链一致性校验
   const signer = getAddress(parsed.address)
   if (record.address.toLowerCase() !== signer.toLowerCase()) {
-    throw new Error('消息中的地址与签发挑战时的地址不一致')
+    throw new Error(t('error.siweAddressMismatch'))
   }
   if (record.chainId !== parsed.chainId) {
-    throw new Error(`消息中的链 ID（${parsed.chainId}）与签发挑战时的链 ID（${record.chainId}）不一致`)
+    throw new Error(
+      t('error.siweChainMismatch', { actual: parsed.chainId, expected: record.chainId }),
+    )
   }
   if (expectedAddress && expectedAddress.toLowerCase() !== signer.toLowerCase()) {
-    throw new Error('签名地址与当前连接的钱包地址不一致')
+    throw new Error(t('error.siweSignerMismatch'))
   }
 
   // 5. 消息时间窗口校验
   if (parsed.expirationTime && new Date(parsed.expirationTime).getTime() < Date.now()) {
-    throw new Error('消息已过期，请重新发起登录')
+    throw new Error(t('error.siweMessageExpired'))
   }
   if (parsed.notBefore && new Date(parsed.notBefore).getTime() > Date.now()) {
-    throw new Error('消息尚未生效')
+    throw new Error(t('error.siweNotYetValid'))
   }
 
   // 6. 密码学验签：EIP-191 personal_sign 恢复出的地址必须等于消息地址
   const valid = await verifyMessage({ address: signer, message, signature: signature as Hex })
   if (!valid) {
-    throw new Error('签名校验失败')
+    throw new Error(t('error.siweInvalidSignature'))
   }
 
   // 7. 消费 nonce（一次性）+ 签发会话

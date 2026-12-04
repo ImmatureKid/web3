@@ -12,6 +12,7 @@ import {
 } from 'lightweight-charts'
 import type { Kline } from '@web3/core/types/market'
 import { CHART_HEIGHT } from '@web3/core/config/constants'
+import { useI18n } from '@web3/core/i18n'
 
 const UP_COLOR = '#26a69a'
 const DOWN_COLOR = '#ef5350'
@@ -36,6 +37,7 @@ interface KlineChartProps {
  * 使用 lightweight-charts v5 API：chart.addSeries(CandlestickSeries, options)
  */
 export default function KlineChart({ candles, liveCandle, height = CHART_HEIGHT }: KlineChartProps) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -183,7 +185,7 @@ export default function KlineChart({ candles, liveCandle, height = CHART_HEIGHT 
       ref={containerRef}
       className="w-full"
       style={{ height: `${height}px` }}
-      aria-label="K 线图表"
+      aria-label={t('market.chartAria')}
     />
   )
 }

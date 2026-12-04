@@ -1,5 +1,6 @@
 import { WS_BASE } from '../config/constants'
 import type { Kline, Timeframe } from '../types/market'
+import { t } from '../i18n'
 
 /**
  * Binance K 线 WebSocket 订阅。
@@ -41,7 +42,7 @@ export function connectKlineStream(
   try {
     socket = new WebSocket(buildKlineStreamUrl(symbol, timeframe))
   } catch (err) {
-    onError?.(err instanceof Error ? err : new Error('WebSocket 创建失败'))
+    onError?.(err instanceof Error ? err : new Error(t('error.wsCreateFailed')))
     return () => {}
   }
 
@@ -67,11 +68,11 @@ export function connectKlineStream(
   }
 
   socket.onerror = () => {
-    if (!closed) onError?.(new Error('WebSocket 连接异常'))
+    if (!closed) onError?.(new Error(t('error.wsError')))
   }
 
   socket.onclose = () => {
-    if (!closed) onError?.(new Error('WebSocket 连接已关闭'))
+    if (!closed) onError?.(new Error(t('error.wsClosed')))
   }
 
   return () => {

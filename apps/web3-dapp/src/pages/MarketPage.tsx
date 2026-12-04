@@ -7,6 +7,7 @@ import SymbolPicker from '@/components/market/SymbolPicker'
 import TimeframeSelector from '@/components/market/TimeframeSelector'
 import { useKlines } from '@web3/core/hooks/useKlines'
 import { useLiveKline } from '@web3/core/hooks/useLiveKline'
+import { useI18n } from '@web3/core/i18n'
 import { useMarketStore } from '@web3/core/store/marketStore'
 import { formatPrice } from '@web3/core/lib/format'
 import { baseAsset, quoteAsset, CHART_HEIGHT } from '@web3/core/config/constants'
@@ -14,6 +15,7 @@ import { Chip, Panel, Skeleton, Tnum } from '@web3/ui'
 
 /** 行情页：K 线主图 + 盘口 + 成交明细 */
 export default function MarketPage() {
+  const { t } = useI18n()
   const symbol = useMarketStore((s) => s.symbol)
   const timeframe = useMarketStore((s) => s.timeframe)
 
@@ -33,15 +35,15 @@ export default function MarketPage() {
       return (
         <Chip tone="live">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-app-up" />
-          实时推送
+          {t('market.livePush')}
         </Chip>
       )
     }
     if (status === 'mock') {
-      return <Chip tone="mock">模拟数据</Chip>
+      return <Chip tone="mock">{t('market.mockData')}</Chip>
     }
-    return <Chip tone="mock">连接中...</Chip>
-  }, [status])
+    return <Chip tone="mock">{t('market.connecting')}</Chip>
+  }, [status, t])
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,7 +71,7 @@ export default function MarketPage() {
                 <TimeframeSelector />
                 {statusChip}
                 {isFetching && !isPlaceholderData && (
-                  <span className="text-[11px] text-app-muted">刷新中...</span>
+                  <span className="text-[11px] text-app-muted">{t('market.refreshing')}</span>
                 )}
               </div>
             </header>
@@ -82,15 +84,19 @@ export default function MarketPage() {
 
             <footer className="flex flex-wrap items-center gap-4 border-t border-app-border px-4 py-2 text-[11px] text-app-muted">
               <span>
-                数据源：
-                {data?.source === 'live' ? 'Binance 公开行情' : '本地 Mock 兜底'}
+                {t('market.dataSource')}
+                {data?.source === 'live' ? t('market.dataSourceLive') : t('market.dataSourceMock')}
                 {data?.reason ? `（${data.reason}）` : ''}
               </span>
               <span>
-                交易对：{baseAsset(symbol)} / {quoteAsset(symbol)}
+                {t('market.pair')}
+                {baseAsset(symbol)} / {quoteAsset(symbol)}
               </span>
-              <span>周期：{timeframe}</span>
-              <span>已加载 {candles.length} 根</span>
+              <span>
+                {t('market.period')}
+                {timeframe}
+              </span>
+              <span>{t('market.loadedCandles', { count: candles.length })}</span>
             </footer>
           </Panel>
 

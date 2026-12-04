@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchOrderBook, fetchRecentTrades, fetchTicker } from '../api/market'
+import { t } from '../i18n'
 import { anchorPrice, generateKlines, generateOrderBook, generateTicker, generateTrades } from '../lib/mock'
 
 /** 24 小时行情概览 */
@@ -10,7 +11,7 @@ export function useTicker(symbol: string) {
     placeholderData: () => ({
       data: generateTicker(symbol, generateKlines(symbol, '1h', 24)),
       source: 'mock' as const,
-      reason: '正在获取实时行情...',
+      reason: t('market.fetching'),
     }),
     staleTime: 10_000,
     refetchInterval: 15_000,
@@ -26,7 +27,7 @@ export function useOrderBook(symbol: string) {
     placeholderData: () => ({
       data: generateOrderBook(symbol, anchorPrice(symbol)),
       source: 'mock' as const,
-      reason: '正在获取实时行情...',
+      reason: t('market.fetching'),
     }),
     staleTime: 3_000,
     refetchInterval: 5_000,
@@ -42,7 +43,7 @@ export function useRecentTrades(symbol: string) {
     placeholderData: () => ({
       data: generateTrades(symbol, anchorPrice(symbol), 24),
       source: 'mock' as const,
-      reason: '正在获取实时行情...',
+      reason: t('market.fetching'),
     }),
     staleTime: 2_000,
     refetchInterval: 4_000,

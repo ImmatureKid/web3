@@ -135,7 +135,7 @@ web3/
 ├── apps/
 │   └── web3-dapp/              ★ 应用包 @web3/dapp
 │       ├── src/
-│       │   ├── components/          # chart / market / token / auth / aa / wallet / layout
+│       │   ├── components/          # chart / market / token / auth / aa / wallet / layout / providers
 │       │   ├── pages/               # MarketPage / WalletPage / TokenPage / LoginPage / AaPage / ToolsPage
 │       │   ├── test/setup.ts        # Vitest 全局初始化
 │       │   ├── __tests__/           # 跨包集成测试
@@ -159,6 +159,7 @@ web3/
 │   │   │   ├── api/               # http / market / stream / siwe / aaAccount / aaBundler
 │   │   │   ├── config/            # constants / tokens / siwe / aa / wagmi
 │   │   │   ├── hooks/             # useKlines / useLiveKline / useMarketData / useToken / useSiweAuth / useAaFlow
+│   │   │   ├── i18n/              # 自研 i18n：types / zh / en / index（翻译字典 + store）
 │   │   │   ├── lib/               # format / mock
 │   │   │   ├── store/             # marketStore / authStore
 │   │   │   ├── types/             # market / token / siwe / aa
@@ -183,7 +184,7 @@ web3/
 │   ├── 需求文档.md                # 项目需求说明书（需求 → 代码对照表）
 │   └── course/                 # 学习笔记（问题 → 解答 → 原理）
 │       ├── README.md           #   索引 / 约定 / 模板 / 待补充主题线索
-│       └── 001-react-strict-mode.md … 027-cn-accessible-static-hosting-and-github-pages.md
+│       └── 001-react-strict-mode.md … 034-i18n-self-built-bilingual-switch.md
 │
 ├── scripts/
 │   └── check-deps.mjs           # 依赖声明自检 + 单例包未分裂（防「本地绿、CI 红」）
@@ -445,6 +446,28 @@ import { getUserOperationHash } from 'viem/account-abstraction'
 
 > 完整原理与踩坑见 [笔记 021](./docs/course/021-erc4337-account-abstraction.md)。
 
+### 7. 中英文切换（自研 i18n）
+
+顶部右上角一个按钮即可在中文 / English 之间切换，**不引第三方 i18n 框架**（零新依赖）。
+
+- **三层结构**：`packages/web3-core/src/i18n/` —— `zh.ts`（中文蓝本，`as const`）→ `en.ts`（类型 `Localized<typeof zh>`）→ `index.ts`（查表 / 插值 / zustand store / `useI18n`）
+- **编译期保证两边同步**：中文少一个 key、英文多一个 key，`tsc` 直接报错，漏翻漏不到线上
+- **双通道**：组件用 `useI18n()`（订阅语言，变化即重渲染）；逻辑层用模块级 `t()`（api / hooks 抛错时翻译错误消息）
+- **覆盖范围**：23 个组件 / 页面 + 7 个 api / hooks 的错误消息 + 配置常量里的展示文案（如 K 线周期标签）
+- **持久化**：zustand `persist` → `localStorage`，刷新页面保持语言；Node 环境自动降级到内存实现
+- **RainbowKit 同步切换**：弹窗文案走 `RainbowKitProvider` 的 `locale` prop（运行时改 prop 即生效），钱包分组标题运行时改写 `rkDetails.groupName`，**不重建 wagmi config**（否则会中断进行中的签名 / 交易）
+
+```ts
+const { t, locale, toggleLocale } = useI18n()
+
+// 按钮上显示的是「切过去」的语言
+<button type="button" onClick={toggleLocale}>
+  {locale === 'zh' ? t('header.languageEn') : t('header.languageZh')}
+</button>
+```
+
+> 完整原理与 10 个坑见 [笔记 034](./docs/course/034-i18n-self-built-bilingual-switch.md)。
+
 ---
 
 ## 常用 Web3 库用法速查
@@ -601,7 +624,7 @@ nonce 写死了或被重复使用。真实环境里 nonce 必须查链上 `Entry
 - DeFi 模块：报价（quote）、滑点保护、流动性质押 / 收益领取、APY 展示
 - 交易记录与 Gas 策略：`useEstimateGas` / `useGasPrice` / EIP-1559 费用选择
 - 接入真实后端（Binance API 需要 API Key，公开接口有频率限制）
-- 多语言（RainbowKit 已内置 60+ 语言包，可通过 `locale` 属性切换）
+- ~~多语言：自研中英文切换（零新依赖，类型安全）+ 复用 RainbowKit `locale`~~ ✅ 已完成（中 / EN，见 [笔记 034](./docs/course/034-i18n-self-built-bilingual-switch.md)）
 - ~~组件库拆分（@web3/ui）+ 逻辑层抽包（@web3/core）+ monorepo 工程化~~ ✅ 已完成（见 [笔记 022](./docs/course/022-monorepo-ci-cd-component-library.md)）
 - 把 `@web3/ui` 发布到 npm 公共 registry（当前 `private: true`，仅内部 workspace 使用）
 - CI 增加覆盖率报告（`vitest --coverage` + Codecov）与分支保护规则（要求 CI 通过才能合入）
